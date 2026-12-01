@@ -20,9 +20,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             LogollingTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
+                    CrearPublicacion(modifier = Modifier.padding(innerPadding)
                     )
                 }
             }
