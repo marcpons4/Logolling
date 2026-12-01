@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -35,7 +37,7 @@ fun Registro(modifier: Modifier){
     var contraseña by rememberSaveable {mutableStateOf("") }
     var confirmarContraseña by rememberSaveable {mutableStateOf("") }
     Column(modifier.fillMaxSize().background(Color.Black).padding(50.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier.padding(50.dp)) {
+        Row(modifier = Modifier.padding(50.dp)) {
             Text("Registro", fontSize = 50.sp, color = Color.White)
         }
         Row() {
@@ -83,11 +85,13 @@ fun Registro(modifier: Modifier){
 
         }
         Row() {
-            Text("Iniciar sesión", color = Color.Cyan)
+            TextButton(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.Cyan)) {
+                Text("Iniciar sesión")
+            }
         }
         Spacer(modifier)
         Row() {
-            Button(onClick = {}, modifier = Modifier.background(Color(0xFF9735A8))) {
+            Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9735A8))) {
                 Text("Registrarse")
             }
         }
