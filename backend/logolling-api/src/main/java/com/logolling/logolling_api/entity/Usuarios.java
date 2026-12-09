@@ -1,19 +1,17 @@
 package com.logolling.logolling_api.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
+import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "usuarios")
 public class Usuarios {
+
     @Id
-    @GeneratedValue (strategy = GenerationType.IDENTITY)
-    private int id_usuario;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_usuario")
+    private Long idUsuario;
 
     @Column(name = "nombre", length = 50, nullable = false)
     private String nombre;
@@ -25,10 +23,10 @@ public class Usuarios {
     private String email;
 
     @Column(name = "contrasena_hash", length = 255, nullable = false)
-    private String contrasena_hash;
+    private String contrasenaHash;
 
     @Column(name = "foto_perfil", length = 500)
-    private String foto_perfil;
+    private String fotoPerfil;
 
     @Column(name = "descripcion", length = 1000)
     private String descripcion;
@@ -37,12 +35,50 @@ public class Usuarios {
     private String telefono;
 
     @Column(name = "es_admin", nullable = false)
-    private boolean es_admin = false;
+    private boolean esAdmin = false;
 
     @Column(name = "activo", nullable = false)
     private boolean activo = true;
 
-    
+    @OneToMany(mappedBy = "usuario")
+    private List<Publicaciones> publicaciones = new ArrayList<>();
+
+    @OneToMany(mappedBy = "usuario")
+    private List<Favoritos> favoritos = new ArrayList<>();
+
+    @OneToMany(mappedBy = "usuario")
+    private List<DisponibilidadSemanal> disponibilidades = new ArrayList<>();
+
+    @OneToMany(mappedBy = "interesado")
+    private List<Conversaciones> conversaciones = new ArrayList<>();
+
+    @OneToMany(mappedBy = "emisor")
+    private List<Mensajes> mensajes = new ArrayList<>();
+
+    @OneToMany(mappedBy = "solicitante")
+    private List<Servicios> serviciosSolicitados = new ArrayList<>();
+
+    public Usuarios() {
+    }
+
+    public Usuarios(String nombre, String apellidos, String email, String contrasenaHash,
+            String fotoPerfil, String descripcion, String telefono,
+            boolean esAdmin, boolean activo) {
+        this.nombre = nombre;
+        this.apellidos = apellidos;
+        this.email = email;
+        this.contrasenaHash = contrasenaHash;
+        this.fotoPerfil = fotoPerfil;
+        this.descripcion = descripcion;
+        this.telefono = telefono;
+        this.esAdmin = esAdmin;
+        this.activo = activo;
+    }
+
+    public Long getIdUsuario() {
+        return idUsuario;
+    }
+
     public String getNombre() {
         return nombre;
     }
@@ -67,20 +103,20 @@ public class Usuarios {
         this.email = email;
     }
 
-    public String getContrasena_hash() {
-        return contrasena_hash;
+    public String getContrasenaHash() {
+        return contrasenaHash;
     }
 
-    public void setContrasena_hash(String contrasena_hash) {
-        this.contrasena_hash = contrasena_hash;
+    public void setContrasenaHash(String contrasenaHash) {
+        this.contrasenaHash = contrasenaHash;
     }
 
-    public String getFoto_perfil() {
-        return foto_perfil;
+    public String getFotoPerfil() {
+        return fotoPerfil;
     }
 
-    public void setFoto_perfil(String foto_perfil) {
-        this.foto_perfil = foto_perfil;
+    public void setFotoPerfil(String fotoPerfil) {
+        this.fotoPerfil = fotoPerfil;
     }
 
     public String getDescripcion() {
@@ -99,12 +135,12 @@ public class Usuarios {
         this.telefono = telefono;
     }
 
-    public boolean isEs_admin() {
-        return es_admin;
+    public boolean isEsAdmin() {
+        return esAdmin;
     }
 
-    public void setEs_admin(boolean es_admin) {
-        this.es_admin = es_admin;
+    public void setEsAdmin(boolean esAdmin) {
+        this.esAdmin = esAdmin;
     }
 
     public boolean isActivo() {
@@ -114,29 +150,28 @@ public class Usuarios {
     public void setActivo(boolean activo) {
         this.activo = activo;
     }
-    
-    public int getId_usuario() {
-        return id_usuario;
+
+    public List<Publicaciones> getPublicaciones() {
+        return publicaciones;
     }
 
-    public Usuarios(String nombre, String apellidos, String email, String contrasena_hash, String foto_perfil,
-            String descripcion, String telefono, boolean es_admin, boolean activo) {
-        this.nombre = nombre;
-        this.apellidos = apellidos;
-        this.email = email;
-        this.contrasena_hash = contrasena_hash;
-        this.foto_perfil = foto_perfil;
-        this.descripcion = descripcion;
-        this.telefono = telefono;
-        this.es_admin = es_admin;
-        this.activo = activo;
+    public List<Favoritos> getFavoritos() {
+        return favoritos;
     }
 
-    public Usuarios() {
+    public List<DisponibilidadSemanal> getDisponibilidades() {
+        return disponibilidades;
     }
 
+    public List<Conversaciones> getConversaciones() {
+        return conversaciones;
+    }
 
+    public List<Mensajes> getMensajes() {
+        return mensajes;
+    }
 
-    //A partir de aquí irán las relaciones (serán un montón)
-
+    public List<Servicios> getServiciosSolicitados() {
+        return serviciosSolicitados;
+    }
 }
