@@ -6,6 +6,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.marponlac.logolling.Pantallas.Login
 
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import com.marponlac.logolling.ui.theme.screens.Registro
+
+
 // Definimos las rutas de las diferentes pantallas.
 sealed class Pantalla(val ruta: String) {
 
@@ -52,10 +57,9 @@ fun Navegacion() {
 
         // Segunda pantalla: Registro.
         composable(Pantalla.Registro.ruta) {
-
-            // PENDIENTE:
-            // Aquí incorporaremos el formulario de registro.
-
+            Registro(
+                modifier = Modifier.fillMaxSize()
+            )
         }
 
         // Tercera pantalla: Inicio.
