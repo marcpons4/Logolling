@@ -1,5 +1,4 @@
-
-package com.marponlac.logolling
+package com.marponlac.logolling.Pantallas
 
 // ================= IMPORTACIONES =================
 

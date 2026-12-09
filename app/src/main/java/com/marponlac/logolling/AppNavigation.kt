@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.marponlac.logolling.Pantallas.Login
 
 // Definimos las rutas de las diferentes pantallas.
 sealed class Pantalla(val ruta: String) {
