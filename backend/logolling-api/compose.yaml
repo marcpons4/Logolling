@@ -1,0 +1,21 @@
+services:
+  api:
+    build: .
+    container_name: logolling-api
+    environment:
+      DB_HOST: ${DB_HOST:-mysql}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-logolling}
+      DB_USER: ${DB_USER:-logolling}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      API_TIME_ZONE: ${API_TIME_ZONE:-Europe/Madrid}
+    ports:
+      - "${API_BIND_IP:-127.0.0.1}:${API_PORT:-8080}:8080"
+    networks:
+      - logolling_net
+    restart: unless-stopped
+    mem_limit: 512m
+
+networks:
+  logolling_net:
+    external: true

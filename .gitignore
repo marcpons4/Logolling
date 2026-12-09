@@ -9,7 +9,13 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+/android/build/
+/android/.kotlin/
 /captures
 .externalNativeBuild
 .cxx
 local.properties
+
+.env
+.env.*
+!.env.example
