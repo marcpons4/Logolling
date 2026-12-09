@@ -21,7 +21,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             LogollingTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Registro(modifier = Modifier.padding(innerPadding))
+                    PruebaConexionAPI(modifier = Modifier.padding(innerPadding))
+                    //Registro(modifier = Modifier.padding(innerPadding))
                 }
             }
         }
