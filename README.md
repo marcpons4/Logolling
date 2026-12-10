@@ -1,6 +1,11 @@
 # Logolling
 Proyecto Intermodular de 2º de DAM. Esta aplicación consiste en el intercambio de habilidades y favores entre usuarios.
 
+Tecnologías utilizadas:
+Aplicación hecha con Kotlin
+API REST hecha con Java, Spring Boot
+Base de datos relacional hecha con MySQL
+
 Primero
 
   - Registrar usuario (HU-001) 3 horas IMPRESCINDIBLE
