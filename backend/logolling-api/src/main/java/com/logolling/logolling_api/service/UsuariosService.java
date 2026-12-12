@@ -7,16 +7,17 @@ import com.logolling.logolling_api.repository.UsuariosRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Service
 @Transactional
-public class UsuariosService {
+    public class UsuariosService {
     private final UsuariosRepository repo;
-    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder encoder;
 
-    public UsuariosService(UsuariosRepository repo) {
+    public UsuariosService(UsuariosRepository repo, PasswordEncoder encoder) {
         this.repo = repo;
+        this.encoder = encoder;
     }
 
     private UsuarioDTO dto(Usuarios u) {
