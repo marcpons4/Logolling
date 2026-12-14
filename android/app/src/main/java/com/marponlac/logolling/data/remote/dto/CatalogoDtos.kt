@@ -1,8 +1,13 @@
 package com.marponlac.logolling.data.remote.dto
 
 import com.google.gson.JsonParseException
-import com.marponlac.logolling.data.model.*
-
+import com.marponlac.logolling.data.model.TipoServicio
+import com.marponlac.logolling.data.model.Publicacion
+import com.marponlac.logolling.data.model.PaginaPublicaciones
+import com.marponlac.logolling.data.model.Disponibilidad
+import com.marponlac.logolling.data.model.EstadoDisponibilidad
+import com.marponlac.logolling.data.model.EstadoPublicacion
+import com.marponlac.logolling.data.model.Modalidad
 /*
  * Gson puede leer un campo ausente como null. Los DTO admiten ese caso y la
  * conversión comprueba el contrato antes de entregar modelos a la interfaz.

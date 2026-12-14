@@ -4,5 +4,5 @@ data class Disponibilidad(
     val diaSemana: Int,
     val hora: String,
     val zonaHoraria: String,
-    val estado: EstadoDisponibilidad
+    val estado: com.marponlac.logolling.data.model.EstadoDisponibilidad
 )
