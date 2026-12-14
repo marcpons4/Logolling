@@ -16,10 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.marponlac.logolling.data.model.EstadoPublicacion
 import com.marponlac.logolling.data.model.Modalidad
 import com.marponlac.logolling.data.model.Publicacion
+import com.marponlac.logolling.data.model.TipoServicio
 
 @Composable
 fun Mytarjetapubli(
@@ -29,7 +32,7 @@ fun Mytarjetapubli(
     if (publicacion.imagen != null) {
         Tarjetaima(publicacion, modifier)
     } else {
-        TarjetaSinima(publicacion , modifier)
+        TarjetaSinima(publicacion, modifier)
     }
 }
 
@@ -38,14 +41,18 @@ fun Tarjetaima(
     publicacion: Publicacion,
     modifier: Modifier
 ) {
-    ElevatedCard(elevation = CardDefaults.cardElevation(
-        defaultElevation = 6.dp
+    ElevatedCard(
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 6.dp
 
-    ),
-    modifier = Modifier
-        .fillMaxWidth()
-        .padding(20.dp)) {
-        Row(modifier = modifier.fillMaxWidth().weight(4F)) {
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(20.dp)
+    ) {
+        Row(modifier = modifier
+            .fillMaxWidth()
+            .weight(4F)) {
             AsyncImage(
                 model = publicacion.imagen,
                 contentDescription = publicacion.titulo,
@@ -54,18 +61,19 @@ fun Tarjetaima(
                     .height(150.dp),
                 contentScale = ContentScale.Crop
             )
-            Column(modifier = modifier.weight(2F) ) {
+            Column(modifier = modifier.weight(2F)) {
                 Text(text = publicacion.titulo)
                 Text(text = publicacion.tipoServicio.nombre)
                 Text(text = publicacion.descripcion)
                 Row() {
                     Text(text = publicacion.ubicacion ?: "Sin ubicacion")
                     Text(" · ")
-                    Text(text = when (publicacion.modalidad){
-                        Modalidad.PRESENCIAL -> "Presencial"
-                        Modalidad.AMBAS -> "Ambas"
-                        Modalidad.ONLINE -> "Online"
-                    }
+                    Text(
+                        text = when (publicacion.modalidad) {
+                            Modalidad.PRESENCIAL -> "Presencial"
+                            Modalidad.AMBAS -> "Ambas"
+                            Modalidad.ONLINE -> "Online"
+                        }
                     )
                 }
 
@@ -82,30 +90,40 @@ fun TarjetaSinima(
     publicacion: Publicacion,
     modifier: Modifier
 ) {
-    ElevatedCard(elevation = CardDefaults.cardElevation(
-        defaultElevation = 6.dp
-    ),
+    ElevatedCard(
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 6.dp
+        ),
         modifier = modifier
             .fillMaxWidth()
-            .padding(20.dp)) {
-        Row(modifier = modifier.fillMaxWidth().weight(4F)) {
-            Column(modifier = modifier.weight(35F) ) {
+            .padding(20.dp)
+    ) {
+        Row(modifier = modifier
+            .fillMaxWidth()
+            .weight(4F)) {
+            Column(modifier = modifier.weight(35F)) {
                 Text(text = publicacion.titulo)
                 Text(text = publicacion.tipoServicio.nombre)
                 Text(text = publicacion.descripcion)
                 Row() {
                     Text(text = publicacion.ubicacion ?: "Sin ubicacion")
                     Text(" · ")
-                    Text(text = when (publicacion.modalidad){
-                        Modalidad.PRESENCIAL -> "Presencial"
-                        Modalidad.AMBAS -> "Ambas"
-                        Modalidad.ONLINE -> "Online"
-                    }
+                    Text(
+                        text = when (publicacion.modalidad) {
+                            Modalidad.PRESENCIAL -> "Presencial"
+                            Modalidad.AMBAS -> "Ambas"
+                            Modalidad.ONLINE -> "Online"
+                        }
                     )
                 }
 
             }
-            Column(modifier = modifier.fillMaxHeight().weight(1F), verticalArrangement = Arrangement.Top) {
+            Column(
+                modifier = modifier
+                    .fillMaxHeight()
+                    .weight(1F),
+                verticalArrangement = Arrangement.Top
+            ) {
                 //Aqui va el banderin de favorito
             }
         }
