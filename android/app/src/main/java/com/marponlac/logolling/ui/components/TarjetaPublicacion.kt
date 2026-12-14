@@ -7,14 +7,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.marponlac.logolling.data.model.Modalidad
 import com.marponlac.logolling.data.model.Publicacion
 
@@ -37,12 +40,20 @@ fun Tarjetaima(
 ) {
     ElevatedCard(elevation = CardDefaults.cardElevation(
         defaultElevation = 6.dp
+
     ),
     modifier = Modifier
         .fillMaxWidth()
         .padding(20.dp)) {
         Row(modifier = modifier.fillMaxWidth().weight(4F)) {
-            Image(modifier = modifier.weight(1F), painter = painterResource(publicacion.imagen), contentDescription = "Mala vida")
+            AsyncImage(
+                model = publicacion.imagen,
+                contentDescription = publicacion.titulo,
+                modifier = Modifier
+                    .weight(1F)
+                    .height(150.dp),
+                contentScale = ContentScale.Crop
+            )
             Column(modifier = modifier.weight(2F) ) {
                 Text(text = publicacion.titulo)
                 Text(text = publicacion.tipoServicio.nombre)
