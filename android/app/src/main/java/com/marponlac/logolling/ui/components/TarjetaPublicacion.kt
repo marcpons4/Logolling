@@ -1,21 +1,102 @@
 package com.marponlac.logolling.ui.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.marponlac.logolling.data.model.Modalidad
 import com.marponlac.logolling.data.model.Publicacion
 
 @Composable
 fun Mytarjetapubli(
     publicacion: Publicacion,
     modifier: Modifier
-){
-    Column(modifier = Modifier) {
-        Text(text = publicacion.titulo)
-        Text(text = publicacion.descripcion)
-        Text(text = publicacion.tipoServicio.nombre)
-        Text(text = publicacion.ubicacion ?: "Sin ubicacion")
+) {
+    if (publicacion.imagen != null) {
 
+    } else {
+
+    }
+}
+
+@Composable
+fun Tarjetaima(
+    publicacion: Publicacion,
+    modifier: Modifier
+) {
+    ElevatedCard(elevation = CardDefaults.cardElevation(
+        defaultElevation = 6.dp
+    ),
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(20.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().weight(4F)) {
+            Image(modifier = Modifier.weight(2F), painter = painterResource(publicacion.imagen), contentDescription = "Mala vida")
+            Column(modifier = Modifier.weight(1.5F) ) {
+                Text(text = publicacion.titulo)
+                Text(text = publicacion.tipoServicio.nombre)
+                Text(text = publicacion.descripcion)
+                Row() {
+                    Text(text = publicacion.ubicacion ?: "Sin ubicacion")
+                    Text(" · ")
+                    Text(text = when (publicacion.modalidad){
+                        Modalidad.PRESENCIAL -> "Presencial"
+                        Modalidad.AMBAS -> "Ambas"
+                        Modalidad.ONLINE -> "Presencial"
+                    }
+                    )
+                }
+
+            }
+            Column(modifier = Modifier.fillMaxHeight().weight(0.5F), verticalArrangement = Arrangement.Top) {
+                //Aqui va el banderin de favorito
+            }
+        }
+    }
+}
+
+@Composable
+fun TarjetaSinima(
+    publicacion: Publicacion,
+    modifier: Modifier
+) {
+    ElevatedCard(elevation = CardDefaults.cardElevation(
+        defaultElevation = 6.dp
+    ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(20.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().weight(4F)) {
+            Column(modifier = Modifier.weight(35F) ) {
+                Text(text = publicacion.titulo)
+                Text(text = publicacion.tipoServicio.nombre)
+                Text(text = publicacion.descripcion)
+                Row() {
+                    Text(text = publicacion.ubicacion ?: "Sin ubicacion")
+                    Text(" · ")
+                    Text(text = when (publicacion.modalidad){
+                        Modalidad.PRESENCIAL -> "Presencial"
+                        Modalidad.AMBAS -> "Ambas"
+                        Modalidad.ONLINE -> "Presencial"
+                    }
+                    )
+                }
+
+            }
+            Column(modifier = Modifier.fillMaxHeight().weight(1F), verticalArrangement = Arrangement.Top) {
+                //Aqui va el banderin de favorito
+            }
+        }
     }
 }
