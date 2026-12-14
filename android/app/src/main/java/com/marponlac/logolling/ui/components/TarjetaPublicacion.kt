@@ -24,9 +24,9 @@ fun Mytarjetapubli(
     modifier: Modifier
 ) {
     if (publicacion.imagen != null) {
-
+        Tarjetaima(publicacion, modifier)
     } else {
-
+        TarjetaSinima(publicacion , modifier)
     }
 }
 
@@ -41,9 +41,9 @@ fun Tarjetaima(
     modifier = Modifier
         .fillMaxWidth()
         .padding(20.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().weight(4F)) {
-            Image(modifier = Modifier.weight(2F), painter = painterResource(publicacion.imagen), contentDescription = "Mala vida")
-            Column(modifier = Modifier.weight(1.5F) ) {
+        Row(modifier = modifier.fillMaxWidth().weight(4F)) {
+            Image(modifier = modifier.weight(1F), painter = painterResource(publicacion.imagen), contentDescription = "Mala vida")
+            Column(modifier = modifier.weight(2F) ) {
                 Text(text = publicacion.titulo)
                 Text(text = publicacion.tipoServicio.nombre)
                 Text(text = publicacion.descripcion)
@@ -53,13 +53,13 @@ fun Tarjetaima(
                     Text(text = when (publicacion.modalidad){
                         Modalidad.PRESENCIAL -> "Presencial"
                         Modalidad.AMBAS -> "Ambas"
-                        Modalidad.ONLINE -> "Presencial"
+                        Modalidad.ONLINE -> "Online"
                     }
                     )
                 }
 
             }
-            Column(modifier = Modifier.fillMaxHeight().weight(0.5F), verticalArrangement = Arrangement.Top) {
+            Column(modifier = modifier.weight(0.5F), verticalArrangement = Arrangement.Top) {
                 //Aqui va el banderin de favorito
             }
         }
@@ -74,11 +74,11 @@ fun TarjetaSinima(
     ElevatedCard(elevation = CardDefaults.cardElevation(
         defaultElevation = 6.dp
     ),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(20.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().weight(4F)) {
-            Column(modifier = Modifier.weight(35F) ) {
+        Row(modifier = modifier.fillMaxWidth().weight(4F)) {
+            Column(modifier = modifier.weight(35F) ) {
                 Text(text = publicacion.titulo)
                 Text(text = publicacion.tipoServicio.nombre)
                 Text(text = publicacion.descripcion)
@@ -88,13 +88,13 @@ fun TarjetaSinima(
                     Text(text = when (publicacion.modalidad){
                         Modalidad.PRESENCIAL -> "Presencial"
                         Modalidad.AMBAS -> "Ambas"
-                        Modalidad.ONLINE -> "Presencial"
+                        Modalidad.ONLINE -> "Online"
                     }
                     )
                 }
 
             }
-            Column(modifier = Modifier.fillMaxHeight().weight(1F), verticalArrangement = Arrangement.Top) {
+            Column(modifier = modifier.fillMaxHeight().weight(1F), verticalArrangement = Arrangement.Top) {
                 //Aqui va el banderin de favorito
             }
         }
