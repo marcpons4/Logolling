@@ -1,34 +1,18 @@
 package com.marponlac.logolling.ui.components
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import com.marponlac.logolling.R
 import com.marponlac.logolling.data.model.EstadoDisponibilidad
 
 @Composable
-fun banderon(
-    modifier: Modifier,
-    estado: EstadoDisponibilidad){
-    val color = when (estado){
-        EstadoDisponibilidad.DISPONIBLE -> Color(0xFF11FF00)
-        EstadoDisponibilidad.PREGUNTAR -> Color(0xFFFFF300)
-        EstadoDisponibilidad.NO_DISPONIBLE -> Color(0xFFFF0000)
+fun banderon(modifier: Modifier, estado: EstadoDisponibilidad) {
+    val (recurso, descripcion) = when (estado) {
+        EstadoDisponibilidad.DISPONIBLE -> R.drawable.banderon_disponible to "Disponible"
+        EstadoDisponibilidad.PREGUNTAR -> R.drawable.banderon_preguntar to "Preguntar"
+        EstadoDisponibilidad.NO_DISPONIBLE -> R.drawable.banderon_no_disponible to "No disponible"
     }
-    Canvas(modifier = modifier.size(40.dp)){
-        val triangulo = Path().apply {
-            moveTo(0f , 0f)
-            lineTo(size.width, 0f )
-            lineTo(0f, size.height)
-            close()
-        }
-        drawPath(
-            path = triangulo,
-            color = color
-        )
-    }
-
+    Image(painterResource(recurso), descripcion, modifier)
 }
