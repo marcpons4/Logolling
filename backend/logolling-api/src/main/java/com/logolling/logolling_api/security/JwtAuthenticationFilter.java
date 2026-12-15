@@ -42,6 +42,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // Obtenemos la cabecera Authorization
         String authHeader = request.getHeader("Authorization");
 
+
         // Si no hay token Bearer, continuamos sin autenticar
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
