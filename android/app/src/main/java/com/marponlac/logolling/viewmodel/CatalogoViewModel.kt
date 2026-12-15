@@ -32,104 +32,202 @@ data class EstadoCatalogo(
     val pagina: Int = 0,
     val haySiguiente: Boolean = false
 ) {
-    val sinResultados: Boolean get() = !cargando && error == null && publicaciones.isEmpty()
+    val sinResultados: Boolean
+        get() = !cargando && error == null && publicaciones.isEmpty()
 }
 
-class CatalogoViewModel(private val repositorio: CatalogoRepository) : ViewModel() {
+class CatalogoViewModel(
+    private val repositorio: CatalogoRepository
+) : ViewModel() {
+
     private val estadoMutable = MutableStateFlow(EstadoCatalogo())
     val estado = estadoMutable.asStateFlow()
 
     private var peticionCategorias: Job? = null
     private var peticionPublicaciones: Job? = null
 
+    private val disponibilidadesEnCarga = mutableSetOf<Long>()
+
     init {
         recargar()
     }
 
+    // CARGAR CATEGORÍAS
+
     fun cargarCategorias() {
         if (peticionCategorias?.isActive == true) return
-        estadoMutable.update { it.copy(cargandoCategorias = true, errorCategorias = null) }
+
+        estadoMutable.update {
+            it.copy(
+                cargandoCategorias = true,
+                errorCategorias = null
+            )
+        }
+
         peticionCategorias = viewModelScope.launch {
             try {
                 val categorias = repositorio.obtenerCategorias()
+
                 ensureActive()
-                estadoMutable.update { it.copy(categorias = categorias, cargandoCategorias = false) }
+
+                estadoMutable.update {
+                    it.copy(
+                        categorias = categorias,
+                        cargandoCategorias = false
+                    )
+                }
+
             } catch (error: ErrorCatalogo) {
                 ensureActive()
-                estadoMutable.update { it.copy(cargandoCategorias = false, errorCategorias = error.message) }
+
+                estadoMutable.update {
+                    it.copy(
+                        cargandoCategorias = false,
+                        errorCategorias = error.message
+                    )
+                }
             }
         }
     }
 
+    // CARGAR PUBLICACIONES
+
     fun cargarPublicaciones() {
-        if (peticionPublicaciones?.isActive != true) cargarPagina(0)
+        if (peticionPublicaciones?.isActive != true) {
+            cargarPagina(0)
+        }
     }
+
+    // BUSCAR PUBLICACIONES
 
     fun buscarPublicaciones(texto: String) {
         if (estado.value.textoBusqueda == texto) return
-        estadoMutable.update { it.copy(textoBusqueda = texto) }
+
+        estadoMutable.update {
+            it.copy(textoBusqueda = texto)
+        }
+
         cargarPagina(0, esperaMs = 300)
     }
 
+    // FILTRAR POR CATEGORÍA
+
     fun seleccionarCategoria(categoria: Int?) {
         if (estado.value.categoriaSeleccionada == categoria) return
-        estadoMutable.update { it.copy(categoriaSeleccionada = categoria) }
+
+        estadoMutable.update {
+            it.copy(categoriaSeleccionada = categoria)
+        }
+
         cargarPagina(0)
     }
+
+    // RECARGAR CATÁLOGO
 
     fun recargar() {
         cargarCategorias()
         cargarPagina(0)
     }
 
+    // CARGAR SIGUIENTE PÁGINA
+
     fun cargarSiguientePagina() {
         val actual = estado.value
-        if (actual.haySiguiente && peticionPublicaciones?.isActive != true) cargarPagina(actual.pagina + 1)
+
+        if (
+            actual.haySiguiente &&
+            peticionPublicaciones?.isActive != true
+        ) {
+            cargarPagina(actual.pagina + 1)
+        }
     }
 
-    private fun cargarPagina(pagina: Int, esperaMs: Long = 0) {
+    // PAGINACIÓN DE PUBLICACIONES
+
+    private fun cargarPagina(
+        pagina: Int,
+        esperaMs: Long = 0
+    ) {
         peticionPublicaciones?.cancel()
+
         val filtros = estado.value
         val primeraPagina = pagina == 0
+
         estadoMutable.update {
             if (primeraPagina) {
-                it.copy(publicaciones = emptyList(), cargando = true, cargandoSiguiente = false,
-                    error = null, pagina = 0, haySiguiente = false)
+                it.copy(
+                    publicaciones = emptyList(),
+                    cargando = true,
+                    cargandoSiguiente = false,
+                    error = null,
+                    pagina = 0,
+                    haySiguiente = false
+                )
             } else {
-                it.copy(cargandoSiguiente = true, error = null)
+                it.copy(
+                    cargandoSiguiente = true,
+                    error = null
+                )
             }
         }
+
         peticionPublicaciones = viewModelScope.launch {
             try {
                 delay(esperaMs)
+
                 val resultado = repositorio.obtenerPublicaciones(
-                    filtros.textoBusqueda.trim().ifEmpty { null }, filtros.categoriaSeleccionada, pagina, limite = 20
+                    filtros.textoBusqueda.trim().ifEmpty { null },
+                    filtros.categoriaSeleccionada,
+                    pagina,
+                    limite = 20
                 )
-                // Una respuesta anterior nunca debe publicar resultados después de cambiar los filtros.
+
                 ensureActive()
+
                 estadoMutable.update {
                     it.copy(
-                        publicaciones = (it.publicaciones + resultado.elementos).distinctBy(Publicacion::id),
+                        publicaciones = (
+                                it.publicaciones + resultado.elementos
+                                ).distinctBy(Publicacion::id),
                         cargando = false,
                         cargandoSiguiente = false,
                         pagina = resultado.pagina,
                         haySiguiente = resultado.haySiguiente
                     )
                 }
+
+                // Cargar disponibilidad de cada publicación
+
+                resultado.elementos.forEach { publicacion ->
+                    cargarDisponibilidad(publicacion.id)
+                }
+
             } catch (error: ErrorCatalogo) {
                 ensureActive()
+
                 estadoMutable.update {
-                    it.copy(cargando = false, cargandoSiguiente = false, error = error.message)
+                    it.copy(
+                        cargando = false,
+                        cargandoSiguiente = false,
+                        error = error.message
+                    )
                 }
             }
         }
     }
+
+    // CARGAR DISPONIBILIDAD
+
     fun cargarDisponibilidad(id: Long) {
+
+        if (!disponibilidadesEnCarga.add(id)) return
 
         viewModelScope.launch {
             try {
                 val disponibilidad =
                     repositorio.obtenerDisponibilidad(id)
+
+                ensureActive()
 
                 estadoMutable.update {
                     it.copy(
@@ -139,17 +237,29 @@ class CatalogoViewModel(private val repositorio: CatalogoRepository) : ViewModel
                 }
 
             } catch (error: ErrorCatalogo) {
+                ensureActive()
+
                 estadoMutable.update {
                     it.copy(
                         disponibilidades = it.disponibilidades - id
                     )
                 }
+
+            } finally {
+                disponibilidadesEnCarga.remove(id)
             }
         }
     }
+
+    // FACTORY DEL VIEWMODEL
+
     companion object {
         val Factory = viewModelFactory {
-            initializer { CatalogoViewModel(CatalogoRepository(RetrofitClient.catalogo)) }
+            initializer {
+                CatalogoViewModel(
+                    CatalogoRepository(RetrofitClient.catalogo)
+                )
+            }
         }
     }
 }
