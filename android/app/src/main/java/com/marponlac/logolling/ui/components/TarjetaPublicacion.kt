@@ -31,7 +31,7 @@ import com.marponlac.logolling.data.model.TipoServicio
 fun Mytarjetapubli(
     publicacion: Publicacion,
     modifier: Modifier,
-    disponibilidad: EstadoDisponibilidad
+    disponibilidad: EstadoDisponibilidad? = null
 ) {
     if (!publicacion.imagen.isNullOrBlank()) {
         Tarjetaima(
@@ -48,7 +48,7 @@ fun Mytarjetapubli(
 fun Tarjetaima(
     publicacion: Publicacion,
     modifier: Modifier,
-    disponibilidad: EstadoDisponibilidad
+    disponibilidad: EstadoDisponibilidad?
 ) {
     ElevatedCard(
         elevation = CardDefaults.cardElevation(
@@ -77,7 +77,7 @@ fun Tarjetaima(
                 if (disponibilidad != null) {
                     banderon(
                         modifier = Modifier.align(Alignment.TopStart),
-                        estado = EstadoDisponibilidad.DISPONIBLE
+                        estado = disponibilidad
                     )
                 }
 
