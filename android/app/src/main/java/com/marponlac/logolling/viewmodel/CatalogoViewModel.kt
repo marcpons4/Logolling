@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.marponlac.logolling.data.model.Disponibilidad
 import com.marponlac.logolling.data.model.Publicacion
 import com.marponlac.logolling.data.model.TipoServicio
 import com.marponlac.logolling.data.remote.RetrofitClient
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class EstadoCatalogo(
+    val disponibilidades: Map<Long, List<Disponibilidad>> = emptyMap(),
     val categorias: List<TipoServicio> = emptyList(),
     val publicaciones: List<Publicacion> = emptyList(),
     val textoBusqueda: String = "",
