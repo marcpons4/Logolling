@@ -30,7 +30,9 @@ class CatalogoRepository(private val api: CatalogoApi) {
     }
 
     suspend fun obtenerPublicacion(id: Long) = solicitar {
-        api.obtenerPublicacion(id).contenido().aModelo()
+        val publicacion = api.obtenerPublicacion(id).contenido().aModelo()
+        if (publicacion.id != id) throw JsonParseException("El ID de la publicación no coincide")
+        publicacion
     }
 
     suspend fun obtenerDisponibilidad(id: Long) = solicitar {

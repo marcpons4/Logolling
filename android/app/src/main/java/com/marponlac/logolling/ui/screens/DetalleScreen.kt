@@ -9,6 +9,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ProvideTextStyle
@@ -21,7 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,7 +49,8 @@ fun DetalleScreen(
     publicacion: Publicacion,
     margen: PaddingValues,
     disponibilidad: Disponibilidad? = null,
-    volver: () -> Unit
+    volver: () -> Unit,
+    contactar: ((Publicacion) -> Unit)? = null
 ) {
     FichaServicio(margen, volver, publicacion.nombreAutor, publicacion.fotoAutor) {
         Text(publicacion.titulo, Modifier.fillMaxWidth(), style = tituloServicio)
@@ -60,7 +65,7 @@ fun DetalleScreen(
         }
         Text(publicacion.descripcion, Modifier.fillMaxWidth())
         // El endpoint actual solo proporciona la franja en curso. El resto queda sin datos.
-        val horaActual = disponibilidad?.hora?.substringBefore(':')?.toIntOrNull()
+        val horaActual = disponibilidad?.hora?.substringBefore(':')?.toIntOrNull()?.takeIf { it in 0..23 }
         CalendarioSemanal(horaActual, estado = { dia, hora ->
             disponibilidad?.takeIf { it.diaSemana == dia && hora == horaActual }?.estado
         })
@@ -68,8 +73,13 @@ fun DetalleScreen(
             if (disponibilidad == null) "Horario semanal sin datos"
             else "Solo se conoce la franja actual · ${disponibilidad.zonaHoraria}"
         )
-        AccionPendiente("Contactar")
-        AvisoFicha("Contacto pendiente de la integración con Mensajes")
+        Button(
+            onClick = { contactar?.invoke(publicacion) },
+            enabled = contactar != null,
+            colors = ButtonDefaults.buttonColors(containerColor = Primario, contentColor = Texto)
+        ) {
+            Text("Contactar", fontFamily = Inter)
+        }
     }
 }
 
@@ -83,19 +93,27 @@ internal fun FichaServicio(
 ) {
     ProvideTextStyle(TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Texto)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(start = 17.dp, end = 17.dp, top = 8.dp, bottom = margen.calculateBottomPadding() + 16.dp),
+            Modifier.fillMaxSize().padding(bottom = margen.calculateBottomPadding())
+                .verticalScroll(rememberScrollState())
+                .padding(start = 17.dp, end = 17.dp, top = 8.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = volver) { Icon(painterResource(R.drawable.ic_volver), "Volver", tint = Texto) }
-                if (!foto.isNullOrBlank()) {
-                    AsyncImage(foto, "Foto del autor", Modifier.size(46.dp).clip(CircleShape),
-                        contentScale = ContentScale.Crop)
+                Spacer(Modifier.weight(1f))
+                if (!autor.isNullOrBlank()) {
+                    Text(autor, Modifier.weight(2f, fill = false).padding(end = 8.dp), textAlign = TextAlign.End)
                 }
-                if (!autor.isNullOrBlank()) Text(autor)
+                val icono = painterResource(R.drawable.ic_usuario)
+                if (!foto.isNullOrBlank()) {
+                    AsyncImage(
+                        foto, "Foto del autor", Modifier.size(46.dp).clip(CircleShape),
+                        error = icono, placeholder = icono, contentScale = ContentScale.Crop
+                    )
+                } else if (!autor.isNullOrBlank()) {
+                    Icon(icono, null, Modifier.size(46.dp), tint = Texto)
+                }
             }
             contenido()
         }
@@ -120,13 +138,6 @@ internal fun AvisoFicha(texto: String) {
     Text(texto, textAlign = TextAlign.Center, color = Texto.copy(alpha = 0.75f), fontSize = 13.sp)
 }
 
-@Composable
-internal fun AccionPendiente(texto: String, modifier: Modifier = Modifier) {
-    Text(texto, modifier.semantics { role = Role.Button; disabled() }
-        .background(Primario.copy(alpha = 0.55f), CircleShape)
-        .padding(horizontal = 30.dp, vertical = 13.dp), textAlign = TextAlign.Center)
-}
-
 private val dias = listOf("L", "M", "X", "J", "V", "S", "D")
 
 @Composable
@@ -135,7 +146,7 @@ internal fun CalendarioSemanal(
     estado: (dia: Int, hora: Int) -> EstadoDisponibilidad?,
     alPulsar: ((dia: Int, hora: Int) -> Unit)? = null
 ) {
-    val lista = rememberLazyListState(firstVisibleItemIndex = horaActual ?: 8)
+    val lista = rememberLazyListState(initialFirstVisibleItemIndex = horaActual ?: 8)
     LaunchedEffect(horaActual) { horaActual?.let { lista.scrollToItem(it) } }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))) {
         Row(Modifier.background(MoradoEtiqueta).padding(vertical = 7.dp)) {

@@ -1,6 +1,7 @@
 package com.marponlac.logolling.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,10 +35,11 @@ fun Mytarjetapubli(
     alCambiarFavorito: () -> Unit,
     modifier: Modifier = Modifier,
     disponibilidad: EstadoDisponibilidad? = null,
-    mostrarImagenServicio: Boolean = false
+    mostrarImagenServicio: Boolean = false,
+    alAbrir: (() -> Unit)? = null
 ) {
     Column(modifier) {
-        TarjetaServicio(publicacion, disponibilidad) { Favorito(favorito, alCambiarFavorito) }
+        TarjetaServicio(publicacion, disponibilidad, alAbrir) { Favorito(favorito, alCambiarFavorito) }
         if (mostrarImagenServicio && !publicacion.imagen.isNullOrBlank()) {
             AsyncImage(publicacion.imagen, publicacion.titulo,
                 Modifier.fillMaxWidth().aspectRatio(405f / 190).clip(RoundedCornerShape(10.dp)),
@@ -47,10 +49,15 @@ fun Mytarjetapubli(
 }
 
 @Composable
-internal fun TarjetaPropia(publicacion: Publicacion) {
-    TarjetaServicio(publicacion, null) {
-        IconButton(onClick = {}, enabled = false) {
-            Icon(painterResource(R.drawable.ic_papelera), "Eliminar pendiente de la API", tint = Texto)
+internal fun TarjetaPropia(
+    publicacion: Publicacion,
+    alAbrir: () -> Unit,
+    alEliminar: () -> Unit,
+    permiteEliminar: Boolean
+) {
+    TarjetaServicio(publicacion, null, alAbrir) {
+        IconButton(onClick = alEliminar, enabled = permiteEliminar) {
+            Icon(painterResource(R.drawable.ic_papelera), "Eliminar publicación")
         }
     }
 }
@@ -59,6 +66,7 @@ internal fun TarjetaPropia(publicacion: Publicacion) {
 private fun TarjetaServicio(
     publicacion: Publicacion,
     disponibilidad: EstadoDisponibilidad?,
+    alAbrir: (() -> Unit)?,
     accion: @Composable () -> Unit
 ) {
     // La caja de 407 × 178 incluye el margen transparente del banderón original.
@@ -67,7 +75,8 @@ private fun TarjetaServicio(
         val alto = 178.dp * escala
         val margen = 5.dp * escala
         val secundario = Texto.copy(alpha = 0.49f)
-        Box(Modifier.fillMaxWidth().heightIn(min = alto)) {
+        val pulsable = if (alAbrir == null) Modifier else Modifier.clickable(onClick = alAbrir)
+        Box(Modifier.fillMaxWidth().heightIn(min = alto).then(pulsable)) {
             Box(Modifier.matchParentSize().padding(horizontal = margen)
                 .padding(bottom = 10.dp * escala)
                 .background(fondoFicha, RoundedCornerShape(22.dp)))

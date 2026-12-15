@@ -131,14 +131,96 @@ class CatalogoViewModelTest {
         assertTrue(vm.estado.value.favoritos.isEmpty())
     }
 
+    @Test
+    fun rechazaBusquedasDeMasDe200Caracteres() = runTest(dispatcher) {
+        val vm = crearViewModel()
+        advanceUntilIdle()
+        vm.buscarPublicaciones("a".repeat(200))
+        advanceUntilIdle()
+        vm.buscarPublicaciones("b".repeat(201))
+        advanceUntilIdle()
+        assertEquals("a".repeat(200), vm.estado.value.textoBusqueda)
+        assertEquals(2, api.consultas.size)
+    }
+
+    @Test
+    fun detallePorIdPermiteReintentarSinCambiarLaBusqueda() = runTest(dispatcher) {
+        api.detalle = { throw IOException("Sin conexión") }
+        val vm = crearViewModel()
+        vm.buscarPublicaciones("java")
+        vm.seleccionarCategoria(3)
+        advanceUntilIdle()
+
+        vm.cargarDetalle(9)
+        assertEquals(EstadoDetalle(9), vm.estado.value.detalle)
+        advanceUntilIdle()
+        assertNotNull(vm.estado.value.detalle?.error)
+        api.detalle = { publicacion(it).copy(titulo = "Actualizado") }
+
+        vm.cargarDetalle(9)
+        advanceUntilIdle()
+        assertEquals(9L, vm.estado.value.detalle?.publicacion?.id)
+        assertEquals("Actualizado", vm.estado.value.detalle?.publicacion?.titulo)
+        assertNull(vm.estado.value.detalle?.error)
+
+        vm.cerrarDetalle()
+        assertNull(vm.estado.value.detalle)
+        assertEquals("java", vm.estado.value.textoBusqueda)
+        assertEquals(3, vm.estado.value.categoriaSeleccionada)
+        assertEquals(1, api.consultas.size)
+    }
+
+    @Test
+    fun cierraDetalleYDescartaLaPeticionEnCurso() = runTest(dispatcher) {
+        var cancelada = false
+        api.detalle = {
+            try {
+                awaitCancellation()
+            } finally {
+                cancelada = true
+            }
+        }
+        val vm = crearViewModel()
+        vm.cargarDetalle(1)
+        runCurrent()
+        vm.cerrarDetalle()
+        advanceUntilIdle()
+        assertTrue(cancelada)
+        assertNull(vm.estado.value.detalle)
+    }
+
+    @Test
+    fun errorEnSegundaPaginaConservaElementosYPermiteReintentar() = runTest(dispatcher) {
+        api.publicaciones = { _, _, pagina ->
+            if (pagina == 1) throw IOException("Sin conexión")
+            PaginaPublicacionesDto(listOf(publicacion(1)), pagina, true)
+        }
+        val vm = crearViewModel()
+        advanceUntilIdle()
+        vm.cargarSiguientePagina()
+        advanceUntilIdle()
+        assertNotNull(vm.estado.value.error)
+        assertEquals(listOf(1L), vm.estado.value.publicaciones.map { it.id })
+
+        api.publicaciones = { _, _, pagina ->
+            PaginaPublicacionesDto(listOf(publicacion(1), publicacion(2)), pagina, false)
+        }
+        vm.cargarSiguientePagina()
+        advanceUntilIdle()
+        assertEquals(listOf(0, 1, 1), api.consultas.map { it.third })
+        assertEquals(listOf(1L, 2L), vm.estado.value.publicaciones.map { it.id })
+        assertNull(vm.estado.value.error)
+    }
+
     private class ApiDePrueba : CatalogoApi {
         val consultas = mutableListOf<Triple<String?, Int?, Int>>()
+        var detalle: suspend (Long) -> PublicacionDto = { publicacion(it) }
         var publicaciones: suspend (String?, Int?, Int) -> PaginaPublicacionesDto = { _, _, pagina ->
             PaginaPublicacionesDto(emptyList(), pagina, false)
         }
 
         override suspend fun obtenerCategorias() = Response.success(listOf<TipoServicioDto?>(TipoServicioDto(3, "Tecnología", "tecnologia")))
-        override suspend fun obtenerPublicacion(id: Long) = Response.success(publicacion(id))
+        override suspend fun obtenerPublicacion(id: Long) = Response.success(detalle(id))
         override suspend fun obtenerDisponibilidad(id: Long): Response<DisponibilidadDto> = Response.success(null)
 
         override suspend fun obtenerPublicaciones(texto: String?, categoria: Int?, pagina: Int, limite: Int): Response<PaginaPublicacionesDto> {

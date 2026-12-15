@@ -18,6 +18,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class EstadoDetalle(
+    val id: Long,
+    val publicacion: Publicacion? = null,
+    val error: String? = null
+)
+
 data class EstadoCatalogo(
     val disponibilidades: Map<Long, Disponibilidad> = emptyMap(),
     val categorias: List<TipoServicio> = emptyList(),
@@ -31,10 +37,14 @@ data class EstadoCatalogo(
     val error: String? = null,
     val errorCategorias: String? = null,
     val pagina: Int = 0,
-    val haySiguiente: Boolean = false
+    val haySiguiente: Boolean = false,
+    val detalle: EstadoDetalle? = null
 ) {
     val sinResultados: Boolean
         get() = !cargando && error == null && publicaciones.isEmpty()
+
+    val errorInicialCompartido: Boolean
+        get() = error != null && error == errorCategorias && publicaciones.isEmpty()
 }
 
 class CatalogoViewModel(
@@ -46,6 +56,7 @@ class CatalogoViewModel(
 
     private var peticionCategorias: Job? = null
     private var peticionPublicaciones: Job? = null
+    private var peticionDetalle: Job? = null
 
     private val disponibilidadesEnCarga = mutableSetOf<Long>()
 
@@ -116,7 +127,7 @@ class CatalogoViewModel(
     // BUSCAR PUBLICACIONES
 
     fun buscarPublicaciones(texto: String) {
-        if (estado.value.textoBusqueda == texto) return
+        if (texto.length > 200 || estado.value.textoBusqueda == texto) return
 
         estadoMutable.update {
             it.copy(textoBusqueda = texto)
@@ -229,6 +240,36 @@ class CatalogoViewModel(
                 }
             }
         }
+    }
+
+    fun cargarDetalle(id: Long) {
+        peticionDetalle?.cancel()
+        estadoMutable.update { it.copy(detalle = EstadoDetalle(id)) }
+        peticionDetalle = viewModelScope.launch {
+            try {
+                val publicacion = repositorio.obtenerPublicacion(id)
+                ensureActive()
+                estadoMutable.update { actual ->
+                    actual.copy(
+                        detalle = EstadoDetalle(id, publicacion),
+                        favoritos = if (id in actual.favoritos) {
+                            actual.favoritos + (id to publicacion)
+                        } else {
+                            actual.favoritos
+                        }
+                    )
+                }
+                cargarDisponibilidad(id)
+            } catch (error: ErrorCatalogo) {
+                ensureActive()
+                estadoMutable.update { it.copy(detalle = EstadoDetalle(id, error = error.message)) }
+            }
+        }
+    }
+
+    fun cerrarDetalle() {
+        peticionDetalle?.cancel()
+        estadoMutable.update { it.copy(detalle = null) }
     }
 
     // CARGAR DISPONIBILIDAD
