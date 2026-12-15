@@ -29,7 +29,7 @@ fun Mytarjetapubli(
     publicacion: Publicacion,
     modifier: Modifier
 ) {
-    if (publicacion.imagen != null) {
+    if (!publicacion.imagen.isNullOrBlank()) {
         Tarjetaima(publicacion, modifier)
     } else {
         TarjetaSinima(publicacion, modifier)
