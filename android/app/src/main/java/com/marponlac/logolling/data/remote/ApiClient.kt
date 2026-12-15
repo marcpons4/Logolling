@@ -13,7 +13,10 @@ object ApiClient {
 
     //por ahora, ponemos la IP por la que nos conectamos
     //por Tailscale
-    private const val BASE_URL = "http://100.114.119.37:8001/"
+    //private const val BASE_URL = "http://100.114.119.37:8001/"
+
+    //local
+    private const val BASE_URL = "http://192.168.3.173:8001/"
 
     val api: ApiService by lazy {
 
