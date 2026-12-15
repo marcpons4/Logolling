@@ -30,10 +30,15 @@ import com.marponlac.logolling.data.model.TipoServicio
 @Composable
 fun Mytarjetapubli(
     publicacion: Publicacion,
-    modifier: Modifier
+    modifier: Modifier,
+    disponibilidad: EstadoDisponibilidad
 ) {
     if (!publicacion.imagen.isNullOrBlank()) {
-        Tarjetaima(publicacion, modifier)
+        Tarjetaima(
+            publicacion,
+            modifier,
+            disponibilidad
+            )
     } else {
         TarjetaSinima(publicacion, modifier)
     }
@@ -42,7 +47,8 @@ fun Mytarjetapubli(
 @Composable
 fun Tarjetaima(
     publicacion: Publicacion,
-    modifier: Modifier
+    modifier: Modifier,
+    disponibilidad: EstadoDisponibilidad
 ) {
     ElevatedCard(
         elevation = CardDefaults.cardElevation(
@@ -53,22 +59,28 @@ fun Tarjetaima(
             .fillMaxWidth()
             .padding(20.dp)
     ) {
-        Row(modifier = modifier
-            .fillMaxWidth()
-            .weight(4F)) {
-            Box(modifier = Modifier.
-                weight(1f)
-                .height(150.dp)){
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(150.dp)
+            ) {
                 AsyncImage(
                     model = publicacion.imagen,
                     contentDescription = publicacion.titulo,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                banderon(
-                    modifier = Modifier.align(Alignment.TopStart),
-                    estado = EstadoDisponibilidad.DISPONIBLE
-                )
+                if (disponibilidad != null) {
+                    banderon(
+                        modifier = Modifier.align(Alignment.TopStart),
+                        estado = EstadoDisponibilidad.DISPONIBLE
+                    )
+                }
+
             }
 
             Column(modifier = modifier.weight(2F)) {
@@ -108,9 +120,10 @@ fun TarjetaSinima(
             .fillMaxWidth()
             .padding(20.dp)
     ) {
-        Row(modifier = modifier
-            .fillMaxWidth()
-            .weight(4F)) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+        ) {
             Column(modifier = modifier.weight(35F)) {
                 Text(text = publicacion.titulo)
                 Text(text = publicacion.tipoServicio.nombre)
