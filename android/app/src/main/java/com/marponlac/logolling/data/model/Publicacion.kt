@@ -9,5 +9,7 @@ data class Publicacion(
     val imagen: String?,
     val modalidad: Modalidad,
     val ubicacion: String?,
-    val estado: EstadoPublicacion
+    val estado: EstadoPublicacion,
+    val nombreAutor: String? = null,
+    val fotoAutor: String? = null
 )

@@ -25,11 +25,14 @@ data class PublicacionDto(
     val imagen: String?,
     val modalidad: Modalidad?,
     val ubicacion: String?,
-    val estado: EstadoPublicacion?
+    val estado: EstadoPublicacion?,
+    val nombreAutor: String? = null,
+    val fotoAutor: String? = null
 ) {
     fun aModelo() = Publicacion(
         requerido(id), requerido(idUsuario), requerido(tipoServicio).aModelo(),
-        requerido(titulo), requerido(descripcion), imagen, requerido(modalidad), ubicacion, requerido(estado)
+        requerido(titulo), requerido(descripcion), imagen, requerido(modalidad), ubicacion, requerido(estado),
+        nombreAutor, fotoAutor
     )
 }
 

@@ -100,6 +100,37 @@ class CatalogoViewModelTest {
         assertTrue(vm.estado.value.sinResultados)
     }
 
+    @Test
+    fun borrarTextoConservaCategoriaYRespetaLos300ms() = runTest(dispatcher) {
+        val vm = crearViewModel()
+        vm.seleccionarCategoria(3)
+        advanceUntilIdle()
+        vm.buscarPublicaciones("java")
+        advanceTimeBy(299)
+        assertNull(api.consultas.last().first)
+        vm.buscarPublicaciones("jav")
+        advanceTimeBy(299)
+        assertNull(api.consultas.last().first)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(Triple("jav", 3, 0), api.consultas.last())
+        vm.buscarPublicaciones("")
+        advanceUntilIdle()
+        assertEquals(Triple(null, 3, 0), api.consultas.last())
+    }
+
+    @Test
+    fun favoritosSobrevivenAlFiltroYSeEliminanPorId() = runTest(dispatcher) {
+        val vm = crearViewModel()
+        val elemento = publicacion(7).aModelo()
+        vm.alternarFavorito(elemento)
+        vm.seleccionarCategoria(3)
+        advanceUntilIdle()
+        assertEquals(elemento, vm.estado.value.favoritos[7L])
+        vm.alternarFavorito(elemento.copy(titulo = "Nuevo título"))
+        assertTrue(vm.estado.value.favoritos.isEmpty())
+    }
+
     private class ApiDePrueba : CatalogoApi {
         val consultas = mutableListOf<Triple<String?, Int?, Int>>()
         var publicaciones: suspend (String?, Int?, Int) -> PaginaPublicacionesDto = { _, _, pagina ->

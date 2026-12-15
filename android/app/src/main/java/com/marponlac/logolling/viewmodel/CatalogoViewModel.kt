@@ -22,6 +22,7 @@ data class EstadoCatalogo(
     val disponibilidades: Map<Long, Disponibilidad> = emptyMap(),
     val categorias: List<TipoServicio> = emptyList(),
     val publicaciones: List<Publicacion> = emptyList(),
+    val favoritos: Map<Long, Publicacion> = emptyMap(),
     val textoBusqueda: String = "",
     val categoriaSeleccionada: Int? = null,
     val cargando: Boolean = true,
@@ -50,6 +51,20 @@ class CatalogoViewModel(
 
     init {
         recargar()
+    }
+
+    // Favoritos de sesión hasta que la API exponga el recurso por usuario.
+    fun alternarFavorito(publicacion: Publicacion) {
+        estadoMutable.update { actual ->
+            val favoritos = actual.favoritos
+            actual.copy(
+                favoritos = if (publicacion.id in favoritos) {
+                    favoritos - publicacion.id
+                } else {
+                    favoritos + (publicacion.id to publicacion)
+                }
+            )
+        }
     }
 
     // CARGAR CATEGORÍAS
