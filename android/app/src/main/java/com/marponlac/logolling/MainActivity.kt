@@ -14,7 +14,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LogollingTheme {
+
                 Navegacion()
+
             }
         }
     }
