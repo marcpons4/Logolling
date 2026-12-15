@@ -7,7 +7,13 @@ import kotlin.jvm.java
 
 object ApiClient {
 
-    private const val BASE_URL = "http://10.0.2.2:8001/"
+
+    //IP en el servi
+    //private const val BASE_URL = "http://10.0.2.2:8001/"
+
+    //por ahora, ponemos la IP por la que nos conectamos
+    //por Tailscale
+    private const val BASE_URL = "http://100.114.119.37:8001/"
 
     val api: ApiService by lazy {
 
