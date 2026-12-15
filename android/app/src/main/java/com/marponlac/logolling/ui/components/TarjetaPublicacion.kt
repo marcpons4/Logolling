@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -55,13 +56,13 @@ fun Tarjetaima(
         Row(modifier = modifier
             .fillMaxWidth()
             .weight(4F)) {
-            Box(modifier = Modifier){
+            Box(modifier = Modifier.
+                weight(1f)
+                .height(150.dp)){
                 AsyncImage(
                     model = publicacion.imagen,
                     contentDescription = publicacion.titulo,
-                    modifier = Modifier.
-                        weight(1f)
-                        .height(150.dp),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
                 banderon(
