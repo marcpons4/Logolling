@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class EstadoCatalogo(
-    val disponibilidades: Map<Long, List<Disponibilidad>> = emptyMap(),
+    val disponibilidades: Map<Long, Disponibilidad> = emptyMap(),
     val categorias: List<TipoServicio> = emptyList(),
     val publicaciones: List<Publicacion> = emptyList(),
     val textoBusqueda: String = "",
@@ -124,7 +124,29 @@ class CatalogoViewModel(private val repositorio: CatalogoRepository) : ViewModel
             }
         }
     }
+    fun cargarDisponibilidad(id: Long) {
 
+        viewModelScope.launch {
+            try {
+                val disponibilidad =
+                    repositorio.obtenerDisponibilidad(id)
+
+                estadoMutable.update {
+                    it.copy(
+                        disponibilidades = it.disponibilidades +
+                                (id to disponibilidad)
+                    )
+                }
+
+            } catch (error: ErrorCatalogo) {
+                estadoMutable.update {
+                    it.copy(
+                        disponibilidades = it.disponibilidades - id
+                    )
+                }
+            }
+        }
+    }
     companion object {
         val Factory = viewModelFactory {
             initializer { CatalogoViewModel(CatalogoRepository(RetrofitClient.catalogo)) }
