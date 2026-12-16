@@ -1,4 +1,4 @@
-package com.marponlac.logolling.ui.theme.screens
+package com.marponlac.logolling.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -25,17 +25,29 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun Registro(modifier: Modifier){
-    var usuario by rememberSaveable { mutableStateOf("") }
+    var nombre by rememberSaveable { mutableStateOf("") }
+    var apellidos by rememberSaveable {mutableStateOf("") }
     var email by rememberSaveable {mutableStateOf("") }
     var contraseña by rememberSaveable {mutableStateOf("") }
     var confirmarContraseña by rememberSaveable {mutableStateOf("") }
-    Column(modifier.fillMaxSize().background(Color.Black).padding(50.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.fillMaxSize().background(Color.Black).padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(modifier = Modifier.padding(50.dp)) {
             Text("Registro", fontSize = 50.sp, color = Color.White)
         }
         Row() {
-            TextField(usuario, onValueChange = {usuario = it},
+            TextField(nombre, onValueChange = {nombre = it},
                 label = {Text("Usuario", color = Color.White)},
+                colors = TextFieldDefaults.colors(unfocusedContainerColor = Color(0xFF9735A8),
+                    focusedContainerColor = Color(0xFF9735A8),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = Color.White
+                ))
+        }
+        Spacer(modifier)
+        Row() {
+            TextField(apellidos, onValueChange = {apellidos = it},
+                label = {Text("Apellidos", color = Color.White)},
                 colors = TextFieldDefaults.colors(unfocusedContainerColor = Color(0xFF9735A8),
                     focusedContainerColor = Color(0xFF9735A8),
                     focusedTextColor = Color.White,
@@ -84,7 +96,7 @@ fun Registro(modifier: Modifier){
         }
         Spacer(modifier)
         Row() {
-            Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9735A8))) {
+            Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9735A8), contentColor = Color.White)) {
                 Text("Registrarse")
             }
         }
