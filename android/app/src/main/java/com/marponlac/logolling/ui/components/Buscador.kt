@@ -24,6 +24,7 @@ import com.marponlac.logolling.ui.theme.Fondo
 import com.marponlac.logolling.ui.theme.Primario
 import com.marponlac.logolling.ui.theme.Texto
 
+/** Comunica cada edición a la pantalla para actualizar los resultados mientras se escribe. */
 @Composable
 fun Buscador(texto: String, alEditar: (String) -> Unit, modifier: Modifier = Modifier) {
     val foco = LocalFocusManager.current

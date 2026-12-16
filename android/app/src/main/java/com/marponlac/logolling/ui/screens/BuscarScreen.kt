@@ -2,6 +2,10 @@ package com.marponlac.logolling.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import com.marponlac.logolling.data.model.EstadoDisponibilidad
+import com.marponlac.logolling.ui.components.banderon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -24,7 +28,6 @@ fun BuscarScreen(
     lista: LazyListState,
     margen: PaddingValues,
     volver: () -> Unit,
-    abrirPublicacion: (Long) -> Unit
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
     val categoria = estado.categorias.firstOrNull { it.id == estado.categoriaSeleccionada }
@@ -55,17 +58,35 @@ fun BuscarScreen(
                     }
                 }
             }
-            FilterChip(
-                selected = false,
-                onClick = {},
-                enabled = false,
-                label = { Text("Ubicación no disponible") }
-            )
+            var horariosAbiertos by remember { mutableStateOf(false) }
+            Box {
+                FilterChip(
+                    selected = estado.disponibilidad != null,
+                    onClick = { horariosAbiertos = true },
+                    label = { Text(estado.disponibilidad?.etiqueta ?: "Todas las disponibilidades") }
+                )
+                DropdownMenu(horariosAbiertos, { horariosAbiertos = false }) {
+                    (listOf(null) + EstadoDisponibilidad.entries).forEach { opcion ->
+                        DropdownMenuItem(
+                            text = { Text(opcion?.etiqueta ?: "Todas las disponibilidades") },
+                            leadingIcon = { opcion?.let { banderon(Modifier.size(20.dp), it) } },
+                            onClick = {
+                                vm.cambiarDisponibilidad(opcion)
+                                horariosAbiertos = false
+                            }
+                        )
+                    }
+                }
+            }
+            TextButton(onClick = vm::restablecerFiltros) { Text("Restablecer") }
         }
+        OutlinedTextField(estado.ubicacion, vm::cambiarUbicacion,
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            label = { Text("Ubicación") }, singleLine = true)
         if (estado.cargandoCategorias) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (!estado.errorInicialCompartido) {
             estado.errorCategorias?.let { ErrorConReintento(it, vm::cargarCategorias) }
         }
-        ListaCatalogo(estado, vm, lista, margen, abrirPublicacion)
+        ListaCatalogo(estado, vm, lista, margen)
     }
 }

@@ -18,7 +18,6 @@ fun FavoritosScreen(
     lista: LazyListState,
     margen: PaddingValues,
     volver: () -> Unit,
-    abrirPublicacion: (Long) -> Unit
 ) {
     var texto by rememberSaveable { mutableStateOf("") }
     val consulta = texto.trim()
@@ -29,7 +28,7 @@ fun FavoritosScreen(
     Column(Modifier.fillMaxSize()) {
         CabeceraCatalogo(volver, "Favoritos")
         Buscador(texto, { texto = it }, Modifier.padding(16.dp, 8.dp))
-        ListaPublicaciones(estado, publicaciones, alternar, lista, margen, abrirPublicacion) {
+        ListaPublicaciones(estado, publicaciones, alternar, lista, margen) {
             when {
                 estado.favoritos.isEmpty() -> item { Text("Todavía no tienes favoritos") }
                 publicaciones.isEmpty() -> item { Text("Sin resultados") }

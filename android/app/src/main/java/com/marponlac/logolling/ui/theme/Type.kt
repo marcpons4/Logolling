@@ -13,8 +13,6 @@ val Iosevka = FontFamily(
     Font(R.font.iosevka_charon_mono_bold, FontWeight.Bold)
 )
 
-val Inter = FontFamily(Font(R.font.inter_regular, FontWeight.Normal))
-
 private fun estilo(tamano: Int, peso: FontWeight = FontWeight.Normal) = TextStyle(
     fontFamily = Iosevka,
     fontSize = tamano.sp,

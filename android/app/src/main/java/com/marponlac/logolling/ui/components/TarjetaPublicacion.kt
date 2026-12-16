@@ -1,12 +1,9 @@
 package com.marponlac.logolling.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,11 +13,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.marponlac.logolling.R
 import com.marponlac.logolling.data.model.EstadoDisponibilidad
 import com.marponlac.logolling.data.model.Publicacion
 import com.marponlac.logolling.ui.theme.Primario
@@ -28,6 +23,7 @@ import com.marponlac.logolling.ui.theme.Texto
 
 private val fondoFicha = Brush.verticalGradient(listOf(Primario, Color.Transparent))
 
+/** La lista controla el favorito y la tarjeta muestra el banderón del horario recibido. */
 @Composable
 fun Mytarjetapubli(
     publicacion: Publicacion,
@@ -36,10 +32,9 @@ fun Mytarjetapubli(
     modifier: Modifier = Modifier,
     disponibilidad: EstadoDisponibilidad? = null,
     mostrarImagenServicio: Boolean = false,
-    alAbrir: (() -> Unit)? = null
 ) {
     Column(modifier) {
-        TarjetaServicio(publicacion, disponibilidad, alAbrir) { Favorito(favorito, alCambiarFavorito) }
+        TarjetaServicio(publicacion, disponibilidad) { Favorito(favorito, alCambiarFavorito) }
         if (mostrarImagenServicio && !publicacion.imagen.isNullOrBlank()) {
             AsyncImage(publicacion.imagen, publicacion.titulo,
                 Modifier.fillMaxWidth().aspectRatio(405f / 190).clip(RoundedCornerShape(10.dp)),
@@ -49,24 +44,9 @@ fun Mytarjetapubli(
 }
 
 @Composable
-internal fun TarjetaPropia(
-    publicacion: Publicacion,
-    alAbrir: () -> Unit,
-    alEliminar: () -> Unit,
-    permiteEliminar: Boolean
-) {
-    TarjetaServicio(publicacion, null, alAbrir) {
-        IconButton(onClick = alEliminar, enabled = permiteEliminar) {
-            Icon(painterResource(R.drawable.ic_papelera), "Eliminar publicación")
-        }
-    }
-}
-
-@Composable
 private fun TarjetaServicio(
     publicacion: Publicacion,
     disponibilidad: EstadoDisponibilidad?,
-    alAbrir: (() -> Unit)?,
     accion: @Composable () -> Unit
 ) {
     // La caja de 407 × 178 incluye el margen transparente del banderón original.
@@ -75,8 +55,7 @@ private fun TarjetaServicio(
         val alto = 178.dp * escala
         val margen = 5.dp * escala
         val secundario = Texto.copy(alpha = 0.49f)
-        val pulsable = if (alAbrir == null) Modifier else Modifier.clickable(onClick = alAbrir)
-        Box(Modifier.fillMaxWidth().heightIn(min = alto).then(pulsable)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = alto)) {
             Box(Modifier.matchParentSize().padding(horizontal = margen)
                 .padding(bottom = 10.dp * escala)
                 .background(fondoFicha, RoundedCornerShape(22.dp)))
@@ -119,7 +98,8 @@ private fun TarjetaServicio(
                 accion()
             }
             if (disponibilidad != null) {
-                banderon(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp * escala)
+                // El banderín termina en el mismo borde que el fondo de la tarjeta.
+                banderon(Modifier.align(Alignment.BottomEnd).padding(end = margen)
                     .size(127.dp * escala, 97.dp * escala), disponibilidad)
             }
         }

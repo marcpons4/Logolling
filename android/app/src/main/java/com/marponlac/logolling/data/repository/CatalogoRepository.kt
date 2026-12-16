@@ -1,5 +1,8 @@
 package com.marponlac.logolling.data.repository
 
+import com.marponlac.logolling.data.model.Disponibilidad
+import com.marponlac.logolling.data.model.EstadoDisponibilidad
+import com.marponlac.logolling.data.model.PaginaPublicaciones
 import com.google.gson.JsonParseException
 import com.google.gson.stream.MalformedJsonException
 import com.marponlac.logolling.data.remote.api.CatalogoApi
@@ -15,6 +18,12 @@ sealed class ErrorCatalogo(mensaje: String, causa: Exception) : Exception(mensaj
     class Respuesta(causa: Exception) : ErrorCatalogo("El servidor devolvió datos incorrectos", causa)
 }
 
+internal data class ResultadoCatalogo(
+    val pagina: PaginaPublicaciones,
+    val horarios: Map<Long, Disponibilidad>
+)
+
+/** Valida las respuestas HTTP antes de entregar los modelos al ViewModel. */
 class CatalogoRepository(private val api: CatalogoApi) {
     suspend fun obtenerCategorias() = solicitar {
         api.obtenerCategorias().contenido().map { requerido(it).aModelo() }
@@ -27,6 +36,32 @@ class CatalogoRepository(private val api: CatalogoApi) {
             throw JsonParseException("Paginación inconsistente en la respuesta")
         }
         respuesta
+    }
+
+    /** Continúa por las páginas reales del servidor hasta encontrar coincidencias o llegar al final. */
+    internal suspend fun buscarPagina(
+        texto: String?, categorias: Set<Int>, ubicacion: String,
+        disponibilidad: EstadoDisponibilidad?, desde: Int
+    ): ResultadoCatalogo {
+        var indice = desde
+        do {
+            val lote = obtenerPublicaciones(texto, categorias.singleOrNull(), indice, limite = 20)
+            val horarios = mutableMapOf<Long, Disponibilidad>()
+            val coincidencias = lote.elementos.filter { publicacion ->
+                (categorias.isEmpty() || publicacion.tipoServicio.id in categorias) &&
+                    publicacion.ubicacion.orEmpty().contains(ubicacion, ignoreCase = true)
+            }.filter { publicacion ->
+                if (disponibilidad == null) return@filter true
+                // Este endpoint consulta la franja semanal actual del propietario.
+                val horario = obtenerDisponibilidad(publicacion.id)
+                horarios[publicacion.id] = horario
+                horario.estado == disponibilidad
+            }
+            if (coincidencias.isNotEmpty() || !lote.haySiguiente) {
+                return ResultadoCatalogo(lote.copy(elementos = coincidencias), horarios)
+            }
+            indice++
+        } while (true)
     }
 
     suspend fun obtenerPublicacion(id: Long) = solicitar {

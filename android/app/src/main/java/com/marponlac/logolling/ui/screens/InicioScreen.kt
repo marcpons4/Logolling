@@ -31,8 +31,6 @@ fun InicioScreen(
     margen: PaddingValues,
     fotoUsuario: String?,
     abrirPerfil: () -> Unit,
-    abrirCategoria: (Int) -> Unit,
-    abrirPublicacion: (Long) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         IconButton(
@@ -56,8 +54,8 @@ fun InicioScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(estado.categorias, key = { it.id }) { categoria ->
-                TarjetaCategoria(categoria, categoria.id == estado.categoriaSeleccionada) {
-                    abrirCategoria(categoria.id)
+                TarjetaCategoria(categoria, categoria.id in estado.categoriasInicio) {
+                    vm.alternarCategoria(categoria.id)
                 }
             }
         }
@@ -65,6 +63,6 @@ fun InicioScreen(
         if (!estado.errorInicialCompartido) {
             estado.errorCategorias?.let { ErrorConReintento(it, vm::cargarCategorias) }
         }
-        ListaCatalogo(estado, vm, lista, margen, abrirPublicacion)
+        ListaCatalogo(estado, vm, lista, margen)
     }
 }

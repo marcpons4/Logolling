@@ -44,15 +44,15 @@ internal fun ErrorConReintento(mensaje: String, reintentar: () -> Unit) {
     }
 }
 
+/** Al aparecer el pie de la lista, se solicita la siguiente página del catálogo. */
 @Composable
 internal fun ListaCatalogo(
     estado: EstadoCatalogo,
     vm: CatalogoViewModel,
     lista: LazyListState,
     margen: PaddingValues,
-    abrirPublicacion: (Long) -> Unit
 ) {
-    ListaPublicaciones(estado, estado.publicaciones, vm::alternarFavorito, lista, margen, abrirPublicacion) {
+    ListaPublicaciones(estado, estado.publicaciones, vm::alternarFavorito, lista, margen) {
         when {
             estado.cargando -> item { CircularProgressIndicator() }
             estado.error != null -> item {
@@ -84,7 +84,6 @@ internal fun ListaPublicaciones(
     alternar: (Publicacion) -> Unit,
     lista: LazyListState,
     margen: PaddingValues,
-    abrirPublicacion: (Long) -> Unit,
     pie: LazyListScope.() -> Unit
 ) {
     LazyColumn(
@@ -100,7 +99,6 @@ internal fun ListaPublicaciones(
                 favorito = publicacion.id in estado.favoritos,
                 alCambiarFavorito = { alternar(publicacion) },
                 disponibilidad = estado.disponibilidades[publicacion.id]?.estado,
-                alAbrir = { abrirPublicacion(publicacion.id) }
             )
         }
         pie()

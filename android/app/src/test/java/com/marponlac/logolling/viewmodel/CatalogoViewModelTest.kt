@@ -1,6 +1,7 @@
 package com.marponlac.logolling.viewmodel
 
 import androidx.lifecycle.ViewModelStore
+import com.marponlac.logolling.data.model.EstadoDisponibilidad
 import com.marponlac.logolling.data.model.EstadoPublicacion
 import com.marponlac.logolling.data.model.Modalidad
 import com.marponlac.logolling.data.remote.api.CatalogoApi
@@ -75,6 +76,7 @@ class CatalogoViewModelTest {
         advanceTimeBy(300)
         runCurrent()
         vm.buscarPublicaciones("java")
+        vm.mostrarBuscar(true)
         vm.seleccionarCategoria(3)
         advanceUntilIdle()
         assertTrue(cancelada)
@@ -103,6 +105,7 @@ class CatalogoViewModelTest {
     @Test
     fun borrarTextoConservaCategoriaYRespetaLos300ms() = runTest(dispatcher) {
         val vm = crearViewModel()
+        vm.mostrarBuscar(true)
         vm.seleccionarCategoria(3)
         advanceUntilIdle()
         vm.buscarPublicaciones("java")
@@ -124,6 +127,7 @@ class CatalogoViewModelTest {
         val vm = crearViewModel()
         val elemento = publicacion(7).aModelo()
         vm.alternarFavorito(elemento)
+        vm.mostrarBuscar(true)
         vm.seleccionarCategoria(3)
         advanceUntilIdle()
         assertEquals(elemento, vm.estado.value.favoritos[7L])
@@ -141,52 +145,6 @@ class CatalogoViewModelTest {
         advanceUntilIdle()
         assertEquals("a".repeat(200), vm.estado.value.textoBusqueda)
         assertEquals(2, api.consultas.size)
-    }
-
-    @Test
-    fun detallePorIdPermiteReintentarSinCambiarLaBusqueda() = runTest(dispatcher) {
-        api.detalle = { throw IOException("Sin conexión") }
-        val vm = crearViewModel()
-        vm.buscarPublicaciones("java")
-        vm.seleccionarCategoria(3)
-        advanceUntilIdle()
-
-        vm.cargarDetalle(9)
-        assertEquals(EstadoDetalle(9), vm.estado.value.detalle)
-        advanceUntilIdle()
-        assertNotNull(vm.estado.value.detalle?.error)
-        api.detalle = { publicacion(it).copy(titulo = "Actualizado") }
-
-        vm.cargarDetalle(9)
-        advanceUntilIdle()
-        assertEquals(9L, vm.estado.value.detalle?.publicacion?.id)
-        assertEquals("Actualizado", vm.estado.value.detalle?.publicacion?.titulo)
-        assertNull(vm.estado.value.detalle?.error)
-
-        vm.cerrarDetalle()
-        assertNull(vm.estado.value.detalle)
-        assertEquals("java", vm.estado.value.textoBusqueda)
-        assertEquals(3, vm.estado.value.categoriaSeleccionada)
-        assertEquals(1, api.consultas.size)
-    }
-
-    @Test
-    fun cierraDetalleYDescartaLaPeticionEnCurso() = runTest(dispatcher) {
-        var cancelada = false
-        api.detalle = {
-            try {
-                awaitCancellation()
-            } finally {
-                cancelada = true
-            }
-        }
-        val vm = crearViewModel()
-        vm.cargarDetalle(1)
-        runCurrent()
-        vm.cerrarDetalle()
-        advanceUntilIdle()
-        assertTrue(cancelada)
-        assertNull(vm.estado.value.detalle)
     }
 
     @Test
@@ -212,16 +170,71 @@ class CatalogoViewModelTest {
         assertNull(vm.estado.value.error)
     }
 
+    @Test
+    fun inicioAlternaVariasCategoriasYRecuperaElCatalogo() = runTest(dispatcher) {
+        api.publicaciones = { _, _, pagina ->
+            PaginaPublicacionesDto((1..3).map { id ->
+                publicacion(id.toLong()).copy(tipoServicio = TipoServicioDto(id, "Cat $id", ""))
+            }, pagina, false)
+        }
+        val vm = crearViewModel()
+        fun comprobar(vararg ids: Int) {
+            advanceUntilIdle()
+            assertEquals(ids.toList(), vm.estado.value.publicaciones.map { it.tipoServicio.id })
+        }
+        vm.alternarCategoria(2)
+        comprobar(2)
+        vm.alternarCategoria(1)
+        comprobar(1, 2)
+        vm.alternarCategoria(2)
+        comprobar(1)
+        vm.alternarCategoria(1)
+        comprobar(1, 2, 3)
+    }
+
+    @Test
+    fun combinaFiltrosYAvanzaAunqueUnaPaginaNoTengaCoincidencias() = runTest(dispatcher) {
+        api.publicaciones = { _, _, pagina ->
+            val ciudad = if (pagina == 0) "Vigo" else "Madrid"
+            val primero = pagina * 3L + 1
+            PaginaPublicacionesDto((primero..primero + 2).map {
+                publicacion(it).copy(ubicacion = ciudad)
+            }, pagina, pagina < 2)
+        }
+        val vm = crearViewModel()
+        vm.mostrarBuscar(true)
+        vm.buscarPublicaciones("Java")
+        vm.seleccionarCategoria(3)
+        vm.cambiarUbicacion("madrid")
+        for (estado in EstadoDisponibilidad.entries) {
+            vm.cambiarDisponibilidad(estado)
+            advanceUntilIdle()
+            assertEquals(Triple("Java", 3, 1), api.consultas.last())
+            val primero = 4L + estado.ordinal
+            assertEquals(listOf(primero), vm.estado.value.publicaciones.map { it.id })
+            vm.cargarSiguientePagina()
+            advanceUntilIdle()
+            assertEquals(listOf(primero, primero + 3), vm.estado.value.publicaciones.map { it.id })
+            assertFalse(vm.estado.value.haySiguiente)
+        }
+        vm.restablecerFiltros()
+        advanceUntilIdle()
+        assertEquals(Triple(null, null, 0), api.consultas.last())
+        assertEquals(3, vm.estado.value.publicaciones.size)
+    }
+
     private class ApiDePrueba : CatalogoApi {
         val consultas = mutableListOf<Triple<String?, Int?, Int>>()
-        var detalle: suspend (Long) -> PublicacionDto = { publicacion(it) }
+
         var publicaciones: suspend (String?, Int?, Int) -> PaginaPublicacionesDto = { _, _, pagina ->
             PaginaPublicacionesDto(emptyList(), pagina, false)
         }
 
         override suspend fun obtenerCategorias() = Response.success(listOf<TipoServicioDto?>(TipoServicioDto(3, "Tecnología", "tecnologia")))
-        override suspend fun obtenerPublicacion(id: Long) = Response.success(detalle(id))
-        override suspend fun obtenerDisponibilidad(id: Long): Response<DisponibilidadDto> = Response.success(null)
+        override suspend fun obtenerPublicacion(id: Long) = Response.success(publicacion(id))
+        override suspend fun obtenerDisponibilidad(id: Long): Response<DisponibilidadDto> = Response.success(
+            DisponibilidadDto(1, "10:00", "Europe/Madrid", EstadoDisponibilidad.entries[((id - 1) % 3).toInt()])
+        )
 
         override suspend fun obtenerPublicaciones(texto: String?, categoria: Int?, pagina: Int, limite: Int): Response<PaginaPublicacionesDto> {
             consultas += Triple(texto, categoria, pagina)

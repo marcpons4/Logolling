@@ -25,20 +25,20 @@ import com.marponlac.logolling.ui.theme.Iosevka
 import com.marponlac.logolling.ui.theme.Primario
 import com.marponlac.logolling.ui.theme.Texto
 
-// El servidor decide qué categorías existen y sus IDs. El diseño solo define su presentación.
-internal enum class CategoriaVisual(val etiqueta: String, val recurso: Int, val claves: List<String>) {
-    DEPORTE("Deporte", R.drawable.ic_deporte, listOf("deport", "sport", "fitness")),
-    COCINA("Cocina", R.drawable.ic_cocina, listOf("cocin", "chef", "gastronom")),
-    IDIOMAS("Idiomas", R.drawable.ic_idiomas, listOf("idioma", "language", "book-a")),
-    ANIMALES("Animales", R.drawable.ic_animales, listOf("animal", "mascota", "bird", "pets")),
-    TECNO("Tecno", R.drawable.ic_tecno, listOf("tecno", "gpu", "informática", "informatica")),
-    MANUAL("Manual", R.drawable.ic_manual, listOf("manual", "biceps", "bricolaje"))
+/** La API identifica el icono independientemente del nombre visible de la categoría. */
+internal fun iconoCategoria(identificador: String): Int = when (identificador.trim().lowercase()) {
+    "animales" -> R.drawable.ic_animales
+    "cocina" -> R.drawable.ic_cocina
+    "deporte" -> R.drawable.ic_deporte
+    "educacion" -> R.drawable.ic_educacion
+    "idiomas" -> R.drawable.ic_idiomas
+    "jardineria" -> R.drawable.ic_jardineria
+    "manual" -> R.drawable.ic_manual
+    "musica" -> R.drawable.ic_musica
+    "reparaciones" -> R.drawable.ic_reparaciones
+    "tecnologia" -> R.drawable.ic_tecno
+    else -> R.drawable.ic_categoria
 }
-
-internal fun TipoServicio.visual(): CategoriaVisual? =
-    CategoriaVisual.entries.firstOrNull { categoria ->
-        categoria.claves.any { nombre.contains(it, true) || icono.contains(it, true) }
-    }
 
 private val fondoCategoria = Brush.verticalGradient(
     0f to Primario, 0.42308f to Color(0x918A3786), 0.82212f to Color(0x0050204E)
@@ -46,22 +46,22 @@ private val fondoCategoria = Brush.verticalGradient(
 
 @Composable
 fun TarjetaCategoria(categoria: TipoServicio, seleccionada: Boolean, alSeleccionar: () -> Unit) {
-    val visual = categoria.visual()
-    val etiqueta = visual?.etiqueta ?: categoria.nombre
+    val etiqueta = when (categoria.icono) {
+        "tecnologia" -> "Tecno"
+        "manual" -> "Manual"
+        else -> categoria.nombre
+    }
+    val tinta = if (seleccionada) Primario else Texto
     Column(
-        Modifier.widthIn(min = 47.dp, max = if (visual == null) 96.dp else 47.dp)
-            .height(46.dp).clip(CircleShape).background(fondoCategoria)
+        Modifier.widthIn(min = 47.dp, max = if (etiqueta.length > 7) 96.dp else 47.dp)
+            .height(46.dp).clip(CircleShape).then(if (seleccionada) Modifier.background(Texto) else Modifier.background(fondoCategoria))
             .selectable(seleccionada, role = Role.Button, onClick = alSeleccionar)
             .semantics { contentDescription = categoria.nombre },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
     ) {
-        if (visual != null) {
-            Icon(painterResource(visual.recurso), null, tint = Texto)
-        } else {
-            Text(categoria.nombre.take(1).uppercase(), fontFamily = Iosevka, fontSize = 17.sp)
-        }
-        Text(etiqueta, fontFamily = Iosevka, color = Texto, maxLines = 1,
+        Icon(painterResource(iconoCategoria(categoria.icono)), null, tint = tinta)
+        Text(etiqueta, fontFamily = Iosevka, color = tinta, maxLines = 1,
             overflow = TextOverflow.Ellipsis, lineHeight = 12.sp,
             fontSize = if (etiqueta.length < 7) 10.sp else 9.sp)
     }
