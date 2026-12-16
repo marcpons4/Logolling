@@ -121,8 +121,11 @@ fun CrearPublicacion(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(10.dp, alignment = Alignment.Start)) {
 
             Text(ciudad, color = Color.White,
-                modifier = Modifier.background(Color(0xffAF5EAC))
-                    .padding(horizontal = 20.dp, vertical = 10.dp))
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xffAF5EAC))
+                    .padding(horizontal = 20.dp, vertical = 9.dp)
+                    )
 
         }
 
@@ -151,7 +154,7 @@ fun CrearPublicacion(modifier: Modifier = Modifier) {
 
         Text("Lorem ipsum dolor sit amet consectetur adipiscing elit. Sit amet consectetur adipiscing elit quisque faucibus ex. Adipiscing elit quisque faucibus ex sapien vitae pellentesque.",
             color = Color.White)
-
+        /*
         Column() {
             Row(modifier = Modifier.fillMaxWidth()) {
 
@@ -183,6 +186,8 @@ fun CrearPublicacion(modifier: Modifier = Modifier) {
             }
 
         }
+        */
+
     }
 
 }
@@ -245,14 +250,22 @@ fun MyDropDownMenu(expander: Boolean, posibleCategories: Array<String>, onUserCh
     }
 
 }
-
+/*
 @Composable
 fun botonTabla(cuadrado:Int, onValueChange:(Int)-> Unit) {
 
     Button(onClick = {if (cuadrado <= 3) onValueChange(cuadrado+1)  else onValueChange(1)},
         modifier = Modifier.fillMaxSize()
-            .background(while (cuadrado))
+            .background(when (cuadrado) {
+
+                1 -> Color.Red
+                2 -> Color.Yellow
+                else -> Color.Green
+
+            }
+            )
         ) { }
 
 }
 
+*/
