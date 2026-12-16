@@ -8,6 +8,7 @@ import org.springframework.http.*;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.*;
 
+@org.springframework.core.annotation.Order(org.springframework.core.Ordered.LOWEST_PRECEDENCE)
 @RestControllerAdvice
 public class ManejadorErrores {
     private static final Logger LOG = LoggerFactory.getLogger(ManejadorErrores.class);
@@ -21,6 +22,11 @@ public class ManejadorErrores {
     @ExceptionHandler(TypeMismatchException.class)
     public ResponseEntity<ErrorDto> tipoIncorrecto() {
         return ResponseEntity.badRequest().body(new ErrorDto(400, "Parámetros de la petición incorrectos"));
+    }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ErrorDto> prohibido() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorDto(403, "Acceso denegado"));
     }
 
     @ExceptionHandler(Exception.class)

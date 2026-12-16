@@ -1,6 +1,6 @@
 package com.logolling.logolling_api.service;
 
-import com.logolling.logolling_api.dto.DisponibilidadDto;
+import com.logolling.logolling_api.dto.FranjaActual;
 import com.logolling.logolling_api.entity.*;
 import com.logolling.logolling_api.repository.DisponibilidadSemanalRepository;
 import org.springframework.stereotype.Service;
@@ -23,14 +23,14 @@ public class DisponibilidadService {
     }
 
     @Transactional(readOnly = true)
-    public DisponibilidadDto actualDePublicacion(long id) {
-        long idUsuario = catalogo.buscarActiva(id).getIdUsuario();
+    public FranjaActual actualDePublicacion(long id) {
+        long idUsuario = catalogo.buscarActiva(id).getUsuario().getIdUsuario();
         ZonedDateTime ahora = ZonedDateTime.now(reloj);
         byte dia = (byte) ahora.getDayOfWeek().getValue();
         var hora = ahora.toLocalTime().truncatedTo(ChronoUnit.HOURS);
         var clave = new DisponibilidadSemanalId(idUsuario, dia, hora);
         var estado = franjas.findById(clave).map(DisponibilidadSemanal::getEstado)
-                .orElse(EstadoDisponibilidad.NO_DISPONIBLE);
-        return new DisponibilidadDto(dia, hora.toString(), reloj.getZone().getId(), estado);
+                .orElse(DisponibilidadSemanal.Estado.NO_DISPONIBLE);
+        return new FranjaActual(dia, hora.toString(), reloj.getZone().getId(), estado);
     }
 }

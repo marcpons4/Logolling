@@ -4,6 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import com.marponlac.logolling.data.remote.SesionApiLogolling
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -25,16 +30,19 @@ enum class Destino(val nombre: String, val icono: Int) {
     USUARIO("Usuario", R.drawable.ic_usuario)
 }
 
-/** Mensajes y perfil reciben las pantallas del equipo al integrar la navegación. */
+/** Conserva los cinco destinos originales. Historial pertenece al apartado Usuario. */
 @Composable
 fun NavegacionLogolling(
     vm: CatalogoViewModel = viewModel(factory = CatalogoViewModel.Factory),
     fotoUsuario: String? = null,
-    mensajes: @Composable (Modifier) -> Unit = {},
-    perfil: @Composable (Modifier) -> Unit = {}
+    mensajes: (@Composable (Modifier) -> Unit)? = null,
+    perfil: (@Composable (Modifier) -> Unit)? = null,
+    sesion: SesionApiLogolling? = null
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     var actual by rememberSaveable { mutableStateOf(Destino.INICIO) }
+    var historial by rememberSaveable { mutableStateOf(false) }
+    var entradaMensajes by rememberSaveable { mutableIntStateOf(0) }
     val foco = LocalFocusManager.current
     val listaInicio = rememberLazyListState()
     val categorias = rememberLazyListState()
@@ -44,11 +52,14 @@ fun NavegacionLogolling(
 
     fun navegar(destino: Destino) {
         foco.clearFocus()
+        // Pulsar Mensajes de nuevo desde el chat también devuelve a la bandeja.
+        if (destino == Destino.MENSAJES) entradaMensajes++
+        historial = false
         actual = destino
     }
 
     fun volver() {
-        navegar(Destino.INICIO)
+        if (historial) historial = false else navegar(Destino.INICIO)
     }
 
     // El ViewModel comparte los favoritos, pero aplica los filtros de la pestaña visible.
@@ -70,11 +81,45 @@ fun NavegacionLogolling(
                 abrirPerfil = { navegar(Destino.USUARIO) },
             )
             Destino.BUSCAR -> BuscarScreen(estado, vm, listaBuscar, margen, ::volver)
-            Destino.MENSAJES -> mensajes(Modifier.padding(margen))
+            Destino.MENSAJES -> key(entradaMensajes) {
+                val contenido = Modifier.padding(margen)
+                when {
+                    mensajes != null -> mensajes(contenido)
+                    sesion == null -> SinSesion(contenido, "Mensajes", ::volver)
+                    else -> {
+                        val contexto = LocalContext.current
+                        val imagenes = remember(sesion) { sesion.imagenes(contexto) }
+                        DisposableEffect(imagenes) { onDispose { imagenes.shutdown() } }
+                        MensajesScreen(contenido, sesion.idUsuario, sesion.mensajes, imagenes)
+                    }
+                }
+            }
             Destino.FAVORITO -> estadosPantalla.SaveableStateProvider(Destino.FAVORITO.name) {
                 FavoritosScreen(estado, vm::alternarFavorito, favoritos, margen, ::volver)
             }
-            Destino.USUARIO -> perfil(Modifier.padding(margen))
+            Destino.USUARIO -> {
+                val contenido = Modifier.padding(margen)
+                when {
+                    !historial -> Column(contenido.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Button(onClick = { historial = true }, modifier = Modifier.padding(16.dp)) {
+                            Text("Historial de servicios")
+                        }
+                        perfil?.invoke(Modifier.weight(1f))
+                    }
+                    sesion == null -> SinSesion(contenido, "Historial de servicios", ::volver)
+                    else -> HistorialScreen(contenido, sesion.historial, ::volver)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SinSesion(modifier: Modifier, titulo: String, volver: () -> Unit) {
+    Column(modifier.fillMaxSize()) {
+        CabeceraCatalogo(volver, titulo)
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Text("Inicia sesión para consultar esta sección")
         }
     }
 }

@@ -1,49 +1,41 @@
 package com.logolling.logolling_api.service;
 
 import com.logolling.logolling_api.dto.*;
-import com.logolling.logolling_api.entity.Publicacion;
+import com.logolling.logolling_api.entity.Publicaciones;
 import com.logolling.logolling_api.exception.ErrorApi;
 import com.logolling.logolling_api.repository.*;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
-import static com.logolling.logolling_api.entity.EstadoPublicacion.ACTIVA;
+import static com.logolling.logolling_api.entity.Publicaciones.Estado.ACTIVA;
 
 @Service
 @Transactional(readOnly = true)
 public class CatalogoService {
-    private final TipoServicioRepository tipos;
-    private final PublicacionRepository publicaciones;
+    private final PublicacionesRepository publicaciones;
 
-    public CatalogoService(TipoServicioRepository tipos, PublicacionRepository publicaciones) {
-        this.tipos = tipos;
+    public CatalogoService(PublicacionesRepository publicaciones) {
         this.publicaciones = publicaciones;
     }
 
-    public List<TipoServicioDto> categorias() {
-        return tipos.findAll(Sort.by("nombre", "id")).stream().map(TipoServicioDto::desde).toList();
-    }
-
-    public PaginaDto<PublicacionDto> buscar(String texto, Integer categoria, int pagina, int limite) {
+    public PaginaDto<FichaCatalogo> buscar(String texto, Integer categoria, int pagina, int limite) {
         if (categoria != null) {
             ValidacionCatalogo.id(categoria, "La categoría");
         }
         var solicitud = ValidacionCatalogo.pagina(pagina, limite);
         var resultado = publicaciones.buscar(ACTIVA, categoria, patronDeBusqueda(texto), solicitud);
-        return new PaginaDto<>(resultado.map(PublicacionDto::desde).getContent(), pagina, resultado.hasNext());
+        return new PaginaDto<>(resultado.map(FichaCatalogo::desde).getContent(), pagina, resultado.hasNext());
     }
 
-    public PublicacionDto publicacion(long id) {
-        return PublicacionDto.desde(buscarActiva(id));
+    public FichaCatalogo publicacion(long id) {
+        return FichaCatalogo.desde(buscarActiva(id));
     }
 
-    Publicacion buscarActiva(long id) {
+    Publicaciones buscarActiva(long id) {
         ValidacionCatalogo.id(id, "La publicación");
-        return publicaciones.findByIdAndEstado(id, ACTIVA).orElseThrow(CatalogoService::publicacionInexistente);
+        return publicaciones.findByIdPublicacionAndEstado(id, ACTIVA).orElseThrow(CatalogoService::publicacionInexistente);
     }
 
     static ErrorApi publicacionInexistente() {

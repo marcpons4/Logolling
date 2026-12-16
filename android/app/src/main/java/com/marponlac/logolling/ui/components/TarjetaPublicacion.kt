@@ -13,9 +13,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.marponlac.logolling.R
 import com.marponlac.logolling.data.model.EstadoDisponibilidad
 import com.marponlac.logolling.data.model.Publicacion
 import com.marponlac.logolling.ui.theme.Primario
@@ -34,7 +36,25 @@ fun Mytarjetapubli(
     mostrarImagenServicio: Boolean = false,
 ) {
     Column(modifier) {
-        TarjetaServicio(publicacion, disponibilidad) { Favorito(favorito, alCambiarFavorito) }
+        TarjetaServicio(
+            publicacion.titulo, publicacion.fotoAutor, disponibilidad,
+            accion = { Favorito(favorito, alCambiarFavorito) }
+        ) { escala ->
+            val secundario = Texto.copy(alpha = 0.49f)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Dato(publicacion.descripcion, Texto, Modifier.weight(1f).padding(end = 8.dp))
+                publicacion.nombreAutor?.takeIf { it.isNotBlank() }?.let {
+                    Dato(it, secundario, Modifier.widthIn(max = 130.dp * escala))
+                }
+            }
+            Dato("${publicacion.tipoServicio.nombre} · ${publicacion.modalidad.etiqueta}",
+                secundario, Modifier.fillMaxWidth(0.78f))
+            publicacion.ubicacion?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(16.dp * escala))
+                Dato("Ubicación", Texto)
+                Dato(it, secundario, Modifier.fillMaxWidth(0.68f))
+            }
+        }
         if (mostrarImagenServicio && !publicacion.imagen.isNullOrBlank()) {
             AsyncImage(publicacion.imagen, publicacion.titulo,
                 Modifier.fillMaxWidth().aspectRatio(405f / 190).clip(RoundedCornerShape(10.dp)),
@@ -43,18 +63,20 @@ fun Mytarjetapubli(
     }
 }
 
+/** Catálogo e historial comparten fondo y cabecera, pero eligen su acción y sus datos. */
 @Composable
-private fun TarjetaServicio(
-    publicacion: Publicacion,
-    disponibilidad: EstadoDisponibilidad?,
-    accion: @Composable () -> Unit
+internal fun TarjetaServicio(
+    titulo: String,
+    foto: String?,
+    disponibilidad: EstadoDisponibilidad? = null,
+    accion: @Composable () -> Unit,
+    contenido: @Composable ColumnScope.(Float) -> Unit
 ) {
     // La caja de 407 × 178 incluye el margen transparente del banderón original.
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val escala = maxWidth / 407.dp
         val alto = 178.dp * escala
         val margen = 5.dp * escala
-        val secundario = Texto.copy(alpha = 0.49f)
         Box(Modifier.fillMaxWidth().heightIn(min = alto)) {
             Box(Modifier.matchParentSize().padding(horizontal = margen)
                 .padding(bottom = 10.dp * escala)
@@ -63,10 +85,11 @@ private fun TarjetaServicio(
                 Modifier.fillMaxWidth().padding(start = 14.dp * escala, end = 28.dp * escala,
                     top = 6.dp * escala, bottom = 25.dp * escala)
             ) {
-                val foto = publicacion.fotoAutor
                 if (!foto.isNullOrBlank()) {
-                    AsyncImage(foto, "Foto del autor",
+                    AsyncImage(foto, "Foto de perfil",
                         Modifier.size(48.dp * escala, 46.dp * escala).clip(CircleShape),
+                        placeholder = painterResource(R.drawable.ic_usuario),
+                        error = painterResource(R.drawable.ic_usuario),
                         contentScale = ContentScale.Crop)
                     Spacer(Modifier.height(7.dp * escala))
                 }
@@ -75,24 +98,12 @@ private fun TarjetaServicio(
                     else Modifier,
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    Text(publicacion.titulo, style = MaterialTheme.typography.titleSmall,
+                    Text(titulo, style = MaterialTheme.typography.titleSmall,
                         color = Texto, maxLines = if (foto.isNullOrBlank()) 2 else 1,
                         overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height(5.dp * escala))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Dato(publicacion.descripcion, Texto, Modifier.weight(1f).padding(end = 8.dp))
-                    publicacion.nombreAutor?.takeIf { it.isNotBlank() }?.let {
-                        Dato(it, secundario, Modifier.widthIn(max = 130.dp * escala))
-                    }
-                }
-                Dato("${publicacion.tipoServicio.nombre} · ${publicacion.modalidad.etiqueta}",
-                    secundario, Modifier.fillMaxWidth(0.78f))
-                publicacion.ubicacion?.takeIf { it.isNotBlank() }?.let {
-                    Spacer(Modifier.height(16.dp * escala))
-                    Dato("Ubicación", Texto)
-                    Dato(it, secundario, Modifier.fillMaxWidth(0.68f))
-                }
+                contenido(escala)
             }
             Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp * escala, end = 9.dp * escala)) {
                 accion()

@@ -1,25 +1,146 @@
-# Integración del catálogo Android con main
+# Entrega de Alex · Mensajes e historial
 
-Revisión de `origin/main` en `7fa5ae8` y de `Alex` en `373d1a2` antes de los cambios de Android. La referencia de GitHub para main coincidía con `origin/main`. El cliente de catálogo de Android sigue usando el contrato desplegado en Alex.
+La base de trabajo es `Alex` en `43e5e54`. La revisión de `origin/main` corresponde a `c6d7eb6`. La integración es selectiva y local. Se han reutilizado las clases de servidor del equipo, sin sustituir el proyecto Android por el de otra rama.
 
-## Rutas y respuestas
+## Conectar la sesión Android
 
-| Operación | Alex | main | Reconciliación propuesta |
-| --- | --- | --- | --- |
-| `GET /api/tipos-servicio` | Array de `{id,nombre,icono}` | Array de `{idTipoServicio,nombre,icono}` | Un único controlador para esa ruta y un nombre de campo acordado. Mantener el ID real de la tabla y los iconos existentes. |
-| `GET /api/publicaciones` | `{elementos,pagina,haySiguiente}`, con `texto`, `categoria`, `pagina`, `limite` y solo activas | Array de todas las publicaciones, sin filtros ni paginación | Incorporar la consulta de Alex al controlador de main. Mantener página base 0, límite de 1 a 100 (20 por defecto), orden estable por ID descendente y búsqueda de hasta 200 caracteres en título y descripción. Si algún consumidor necesita el array, acordar una ruta o versión distinta. |
-| `GET /api/publicaciones/{id}` | `id`, `idUsuario`, `tipoServicio:{id,nombre,icono}` y 404 si no está activa | `idPublicacion`, `idUsuario`, `idTipoServicio` y sin comprobación de visibilidad en la lectura | Mantener un contrato explícito para ambos lectores. El DTO común puede conservar la forma de Alex y añadir `nombreAutor` y `fotoAutor` opcionales. Aplicar la visibilidad de catálogo para otros usuarios y permitir consultar una publicación propia aunque esté pausada, usando el principal autenticado. |
-| Publicaciones propias | Sin ruta | `GET /api/publicaciones/usuario/{idUsuario}` devuelve un array | Acordar una ruta de publicaciones propias basada en el principal o validar en el servidor que el ID de la ruta corresponde a ese principal. Convertir las respuestas al mismo modelo Kotlin, resolviendo categorías por ID si el DTO resultante mantiene `idTipoServicio`. |
-| Crear y eliminar | Sin operaciones HTTP | `POST /api/publicaciones` devuelve 201. `DELETE /api/publicaciones/{id}` devuelve 204 y comprueba el propietario o rol de administración | Conservar las comprobaciones del principal y acordar el DTO de respuesta con el de detalle. El formulario envía título, descripción, ID de categoría, modalidad, ubicación e imagen según `CrearPublicacionDTO`. Refrescar el listado tras confirmación del servidor. |
-| Disponibilidad actual | `GET /api/publicaciones/{id}/disponibilidad` devuelve `{diaSemana,hora,zonaHoraria,estado}` para el autor. Una franja ausente da `NO_DISPONIBLE` | Sin esta ruta | Incorporar la ruta al controlador reconciliado y conservar la semántica y zona horaria del servidor. |
-| Disponibilidad semanal | Sin ruta semanal | `GET /api/disponibilidad/usuario/{idUsuario}` devuelve `{idUsuario,diaSemana,hora,estado}[]`. `POST /api/disponibilidad` inserta una franja. `DELETE /api/disponibilidad` recibe `idUsuario,diaSemana,hora`. | Mantener el calendario por usuario según el esquema actual y publicar un contrato de lectura asociado a una publicación visible. Para escritura, derivar el usuario del principal y acordar una actualización por lote que permita sustituir franjas de forma atómica. Los días van del 1 (lunes) al 7 y las horas son en punto. Acordar zona horaria y significado de una franja ausente. |
-| Favoritos | Mapa provisional en Android y servicio Java sin controlador en Alex | `GET /api/favoritos/usuario/{idUsuario}`. `POST /api/favoritos` y `DELETE /api/favoritos` reciben `idUsuario,idPublicacion` por query. El DTO solo devuelve ambos IDs. | Derivar el usuario del principal en las tres operaciones. Usar la clave única usuario–publicación y acordar alta y baja idempotentes. Para reconstruir las tarjetas, devolver publicaciones visibles en el listado o resolver en lote los IDs. Mantener un solo estado de favoritos por sesión e hidratarlo tras autenticar. |
+El `onLogin` de `AppNavigation.kt` en main aún no entrega una sesión. El equipo de autenticación debe llamar a `SesionLogolling.conectar(respuesta.token)` en su corrutina después de obtener el JWT y al restaurarlo, antes de mostrar `LogollingConSesion()`. Debe tratar los errores de red y de sesión al hacer esa llamada. Para salir se usa `SesionLogolling.cerrar()`. La sesión de estas pantallas solo vive en memoria. El almacenamiento seguro y la renovación de credenciales corresponden al login compartido.
 
-`CatalogoController` de Alex y los controladores de main registran las mismas lecturas `GET /api/tipos-servicio`, `GET /api/publicaciones` y `GET /api/publicaciones/{id}`. Dejar una sola implementación por ruta al integrar. También hay dos conjuntos de entidades JPA para las mismas tablas, entre ellas `Publicacion/Publicaciones` y `TipoServicio/TiposServicio`. Consolidar cada entidad y sus repositorios al incorporar las consultas de Alex, conservando el esquema y los enums comunes. Revisar la configuración de base de datos y la zona horaria antes de desplegar.
+`conectar` llama a `GET /api/usuarios/me`. Su ID sirve para comparar emisores. Spring comprueba por separado la identidad del JWT y la pertenencia a cada recurso. Cada cuenta tiene su propio conjunto de ViewModels. Sin sesión se conserva el catálogo de Alex y se indica que las secciones privadas requieren identificación.
 
-## Sesión y puntos de conexión Android
+- Mensajes abre siempre la bandeja. Al tocar una fila se conserva su ID real. La flecha, el botón Atrás y pulsar de nuevo Mensajes devuelven al listado.
+- Usuario → Historial de servicios conserva los cinco destinos. La función `NavegacionLogolling` admite el contenido de perfil cuando se integre. El botón de historial seguirá fuera del contenido de perfil.
+- El inicio de un chat desde el detalle de una publicación corresponde al flujo de detalle del equipo. Puede usar el `POST /api/conversaciones` existente con `idPublicacion` e `idInteresado`. No se abre un chat por defecto.
+- Inicio, Buscar y Favoritos conservan el estado compartido de catálogo y el mapa de favoritos por sesión de Alex. La sincronización persistente de favoritos en Android quedará para la integración del equipo. No se ha añadido una segunda navegación, login, registro, perfil ni editor de publicaciones.
 
-- En main, `POST /api/auth/login` y `POST /api/auth/register` devuelven `token`, `tipo`, `idUsuario`, `nombre`, `email` y `esAdmin`. `GET /api/usuarios/me` obtiene el perfil a partir del principal. El filtro JWT de main protege publicaciones, usuarios, favoritos y disponibilidad. `SecurityConfig` permite actualmente todo `/api/tipos-servicio/**`, incluidas sus escrituras. Al reconciliar, separar las lecturas públicas de las escrituras administrativas.
-- Usar el cliente OkHttp de la sesión del equipo con `RetrofitClient.crearCatalogo(urlBase, cliente)` y construir `CatalogoRepository` y el `CatalogoViewModel` que recibe `NavegacionLogolling`. Cuando cambie el usuario o se cierre sesión, sustituir el estado de catálogo vinculado a esa sesión, incluido el mapa provisional. El cliente autenticado debe usar el servidor HTTPS acordado.
-- Los parámetros Compose `perfil` y `mensajes` reciben un modificador con el margen de navegación. El equipo puede proporcionar sus pantallas al montar `NavegacionLogolling`. El icono de perfil de Inicio abre el mismo destino Usuario. `fotoUsuario` acepta la URL procedente del perfil.
-- El catálogo admite nombre y foto de autor opcionales. La ubicación se filtra por texto mientras se recorren las páginas del servidor.
+### Probar sin esperar a la pantalla de login
+
+Solo la variante debug admite una entrada temporal en el directorio privado de la app. Usa un JWT de pruebas vigente emitido por la misma API. El archivo se consume una vez, se borra al leerlo y se valida contra el servidor. El token no se incluye en el APK, en los parámetros de compilación ni en un Intent exportado. En Bash, con un único emulador conectado, desde `android/`:
+
+```bash
+./gradlew :app:installDebug
+paquete=com.marponlac.logolling
+adb shell am force-stop "$paquete"
+adb shell run-as "$paquete" mkdir -p no_backup
+read -rs -p 'JWT de pruebas sin Bearer ' token
+printf '%s' "$token" | adb shell -T run-as "$paquete" sh -c "'cat > no_backup/sesion.jwt'"
+unset token
+adb shell am start -n "$paquete/.MainActivity"
+```
+
+Para una API local aislada que escuche en 18080, usa `adb reverse tcp:18080 tcp:18080` y añade `-PlogollingApiUrl=http://127.0.0.1:18080/` al comando de instalación. Para retirar el reenvío ejecuta `adb reverse --remove tcp:18080`. La dirección debug predeterminada es `http://100.114.119.37:8080/`. Para publicar hace falta configurar una URL HTTPS real con `-PlogollingApiUrlRelease=https://dominio-del-equipo/` y firmar el APK.
+
+## Contratos de las pantallas privadas
+
+Todas las rutas de la tabla llevan el prefijo `/api` y requieren `Authorization: Bearer <JWT>`.
+
+| Método y ruta | Uso |
+| --- | --- |
+| GET `/conversaciones` | Propietario o interesado. Incluye nombre, apellidos, foto del interlocutor, último mensaje, fecha y número de recibidos sin leer. Las conversaciones vacías se colocan al final. |
+| GET `/conversaciones/{id}` | Una conversación de la sesión. Se mantiene la ruta antigua por interesado para consultas propias. |
+| GET `/mensajes/conversacion/{id}` | Android pide `limite=50` y usa `antesDe` para páginas anteriores o `despuesDe` sin límite para novedades. Sin parámetros se conserva la lectura completa de main. |
+| POST `/mensajes` | JSON con `idConversacion`, `idEmisor` y `contenido` de 1 a 4000 caracteres. Se contrasta el emisor con el principal. |
+| POST `/mensajes/conversacion/{id}/imagen` | Multipart con el campo `imagen`. Devuelve el mensaje con una ruta de API relativa. |
+| GET `/mensajes/{id}/imagen` | Descarga privada con JWT y `Cache-Control: no-store`. Coil usa la sesión y no conserva los adjuntos en disco. |
+| PATCH `/mensajes/conversacion/{id}/leidos?hasta={idMensaje}` | Confirma solo mensajes del otro participante, hasta el ID recibido. Se conserva el PATCH individual de main. |
+| GET `/servicios/historial` | Servicios completados de la sesión por fecha descendente. Incluye el papel del usuario, los datos del otro participante, la publicación y la nota, si existe. |
+| POST `/valoraciones` | `idServicio`, `puntuacion` de 1 a 5 y comentario opcional. Solo puede crearla el solicitante del servicio completado. |
+| GET `/valoraciones/{idServicio}` | Ambos participantes pueden leer la nota. Ante un 409 al reintentar, Android consulta la nota guardada. |
+
+La actualización se detiene al salir de la pantalla o pasar la aplicación a segundo plano. La bandeja se consulta cada 8 segundos y el chat cada 4. Los intervalos se cuentan al terminar la petición anterior. El historial se recarga al entrar. La pestaña Prestados muestra al solicitante y la puntuación recibida en modo lectura. Utilizados muestra al propietario y permite valorar una vez. Los completados no se pueden borrar ni volver a otro estado. Se conserva la fecha del servicio y, si falta al completarlo, se toma la hora del servidor. Los registros antiguos sin fecha muestran «Sin fecha».
+
+## Integración del servidor
+
+Se ha mantenido una sola entidad JPA por tabla y un controlador por recurso. Las consultas de catálogo de Alex usan las entidades y los repositorios de main. Se retiraron los nombres singulares duplicados y se incorporaron sus consultas a las clases compartidas. Las lecturas paginadas devuelven fichas activas. La consulta autenticada sin parámetros conserva el array de main. Las categorías exponen tanto `idTipoServicio` como `id`. El detalle activo incluye `idPublicacion`, `idTipoServicio`, `id` y la categoría anidada.
+
+Al preparar la integración Git, conservar las versiones reconciliadas de los controladores, DTO, repositorios, servicios, configuración y pruebas de esta rama. Hay archivos añadidos en ambas ramas con el mismo nombre. En Android conservar el catálogo, las dependencias, los recursos y la barra de Alex, y montar `LogollingConSesion()` en el destino de inicio del equipo. La aplicación no debe utilizar el cliente provisional de main con el puerto 8001.
+
+Consulta el [procedimiento para ZimaOS](../docs/despliegue-zimaos.md) y el [contrato del catálogo](../docs/conexion-catalogo.md).
+
+## Comprobaciones del 16 de diciembre de 2026
+
+| Prueba | Resultado |
+| --- | --- |
+| Gradle, `:app:assembleDebug` y `:app:assembleRelease` | APK debug y APK release sin firmar generados. La URL release sigue pendiente. |
+| `:app:test` | 31 pruebas unitarias correctas en debug, la variante de pruebas configurada por el proyecto. |
+| `:app:connectedDebugAndroidTest` | 13 pruebas instrumentadas correctas en Medium Phone, Android 17. Incluyen el catálogo, navegación, chat, previsualización, desplazamiento y estrellas. |
+| `:app:lintDebug` y `:app:lintRelease` | 0 errores y 22 avisos en cada variante. Afectan a versiones, etiqueta del manifiesto, nombres y recursos existentes. |
+| `./mvnw clean verify` con Java 21 | JAR generado. 18 pruebas correctas con Mockito, MockMvc, H2 y JWT. Se omitió la de Testcontainers al no haber Docker. |
+| MySQL 8.0.46 local | Pasó la prueba de integración de catálogo, favoritos y API privada con una copia temporal que sustituía Testcontainers por una instancia aislada en loopback. Se importaron el esquema y la migración en una base vacía. No se ha verificado MySQL 8.4 en Docker. |
+| Prueba manual de extremo a extremo | Emulador y API local con dos cuentas de prueba. Se verificaron la bandeja, el envío de texto, el selector, la previsualización y el envío de una foto. Llegaron texto e imagen por actualización periódica y se comprobó la ampliación. Se verificaron los nombres relativos en MySQL y una nota de cinco estrellas tras reiniciar la app y volver a validar la sesión. |
+
+Se mantuvo intacto el servidor real. Quedan por validar el montaje persistente y la conexión desde la red de ZimaOS tras el despliegue manual. Se revisó el diseño en el emulador con los colores y recursos del proyecto. La única captura en el repositorio muestra el esquema de base de datos. No se pudo cotejar la composición con una captura de Figma.
+
+## Inventario respecto a Alex en 43e5e54
+
+Los nombres se agrupan por carpeta desde la raíz del repositorio. Los archivos retirados se sustituyen por los controladores, DTO, enums, entidades, repositorios y servicios compartidos. No se elimina ninguna tabla, columna ni registro.
+
+### Creados en Alex (43)
+
+- `android/app/src/androidTest/java/com/marponlac/logolling/` — `HistorialComposeTest.kt`, `MensajesComposeTest.kt`
+- `android/app/src/debug/java/com/marponlac/logolling/` — `AplicacionDebug.kt`
+- `android/app/src/main/java/com/marponlac/logolling/data/model/` — `Mensajeria.kt`, `ServicioCompletado.kt`
+- `android/app/src/main/java/com/marponlac/logolling/data/remote/` — `FotoPerfil.kt`, `SesionLogolling.kt`
+- `android/app/src/main/java/com/marponlac/logolling/data/remote/api/` — `HistorialApi.kt`, `MensajesApi.kt`, `SesionApi.kt`
+- `android/app/src/main/java/com/marponlac/logolling/data/remote/dto/` — `HistorialDtos.kt`, `IdentidadDto.kt`, `MensajesDtos.kt`
+- `android/app/src/main/java/com/marponlac/logolling/data/repository/` — `HistorialRepository.kt`, `MensajesRepository.kt`, `SelectorImagen.kt`
+- `android/app/src/main/java/com/marponlac/logolling/ui/components/` — `EditorMensaje.kt`, `FechaLocal.kt`, `ImagenMensaje.kt`, `TarjetaHistorial.kt`
+- `android/app/src/main/java/com/marponlac/logolling/ui/navigation/` — `LogollingConSesion.kt`
+- `android/app/src/main/java/com/marponlac/logolling/ui/screens/` — `ChatScreen.kt`, `HistorialScreen.kt`, `MensajesScreen.kt`
+- `android/app/src/main/java/com/marponlac/logolling/viewmodel/` — `HistorialViewModel.kt`, `MensajesViewModel.kt`
+- `android/app/src/main/res/drawable/` — `ic_adjuntar_imagen.xml`, `ic_enviar_mensaje.xml`, `ic_estrella_historial.xml`, `ic_ojo_historial.xml`
+- `android/app/src/test/java/com/marponlac/logolling/data/` — `HistorialRepositoryTest.kt`, `MensajesRepositoryTest.kt`, `SesionLogollingTest.kt`
+- `android/app/src/test/java/com/marponlac/logolling/viewmodel/` — `HistorialViewModelTest.kt`, `MensajesViewModelTest.kt`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/` — `FichaCatalogo.java`, `FranjaActual.java`, `HistorialDTO.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/service/` — `ImagenesMensajes.java`
+- `backend/logolling-api/src/test/java/com/logolling/logolling_api/` — `ApiPrivadaTests.java`, `HistorialTests.java`
+- `backend/logolling-api/src/test/java/com/logolling/logolling_api/service/` — `MensajesServiceTests.java`
+- `database/sql/` — `001_mensajes_imagen.sql`
+
+### Incorporados sin cambios desde main (37)
+
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/` — `AuthController.java`, `DisponibilidadSemanalController.java`, `TiposServicioController.java`, `UsuariosController.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/` — `AuthResponseDTO.java`, `CrearConversacionDTO.java`, `CrearDisponibilidadDTO.java`, `CrearPublicacionDTO.java`, `CrearServicioDTO.java`, `CrearUsuarioDTO.java`, `CrearValoracionDTO.java`, `DisponibilidadDTO.java`, `FavoritoDTO.java`, `LoginDTO.java`, `PublicacionDTO.java`, `RegistroDTO.java`, `ServicioDTO.java`, `UsuarioDTO.java`, `ValoracionDTO.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/entity/` — `Conversaciones.java`, `Favoritos.java`, `Publicaciones.java`, `Servicios.java`, `TiposServicio.java`, `Usuarios.java`, `Valoraciones.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/exception/` — `RecursoNoEncontradoException.java`, `ReglaNegocioException.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/` — `TiposServicioRepository.java`, `UsuariosRepository.java`, `ValoracionesRepository.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/security/` — `JwtAuthenticationFilter.java`, `JwtService.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/service/` — `AuthService.java`, `DisponibilidadSemanalService.java`, `PublicacionesService.java`, `UsuariosService.java`
+
+### Incorporados desde main y adaptados (24)
+
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/config/` — `SecurityConfig.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/` — `ConversacionesController.java`, `FavoritosController.java`, `MensajesController.java`, `PublicacionesController.java`, `ServiciosController.java`, `ValoracionesController.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/` — `ConversacionDTO.java`, `CrearMensajeDTO.java`, `MensajeDTO.java`, `TipoServicioDTO.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/entity/` — `Mensajes.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/exception/` — `GlobalExceptionHandler.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/` — `ConversacionesRepository.java`, `FavoritosRepository.java`, `MensajesRepository.java`, `PublicacionesRepository.java`, `ServiciosRepository.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/service/` — `ConversacionesService.java`, `FavoritosService.java`, `MensajesService.java`, `ServiciosService.java`, `TiposServicioService.java`, `ValoracionesService.java`
+
+### Modificados (27)
+
+- `android/` — `INTEGRACION_MAIN.md`
+- `android/app/src/androidTest/java/com/marponlac/logolling/` — `CatalogoComposeTest.kt`
+- `android/app/src/debug/` — `AndroidManifest.xml`
+- `android/app/src/main/java/com/marponlac/logolling/` — `MainActivity.kt`
+- `android/app/src/main/java/com/marponlac/logolling/data/remote/` — `RetrofitClient.kt`
+- `android/app/src/main/java/com/marponlac/logolling/ui/components/` — `TarjetaPublicacion.kt`
+- `android/app/src/main/java/com/marponlac/logolling/ui/navigation/` — `NavegacionLogolling.kt`
+- `android/app/src/main/java/com/marponlac/logolling/viewmodel/` — `CatalogoViewModel.kt`
+- `backend/logolling-api/` — `.dockerignore`, `.env.example`, `.gitignore`, `compose.yaml`, `pom.xml`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/entity/` — `DisponibilidadSemanal.java`, `DisponibilidadSemanalId.java`, `FavoritoId.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/exception/` — `ManejadorErrores.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/` — `DisponibilidadSemanalRepository.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/service/` — `CatalogoService.java`, `DisponibilidadService.java`
+- `backend/logolling-api/src/main/resources/` — `application.properties`
+- `backend/logolling-api/src/test/java/com/logolling/logolling_api/` — `CatalogoControllerTests.java`, `LogollingApiApplicationTests.java`
+- `database/` — `README.md`
+- `docs/` — `README.md`, `conexion-catalogo.md`, `despliegue-zimaos.md`
+
+### Retirados al consolidar el backend (14)
+
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/` — `CatalogoController.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/` — `DisponibilidadDto.java`, `PublicacionDto.java`, `TipoServicioDto.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/entity/` — `EstadoDisponibilidad.java`, `EstadoPublicacion.java`, `Favorito.java`, `Modalidad.java`, `Publicacion.java`, `TipoServicio.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/` — `FavoritoRepository.java`, `PublicacionRepository.java`, `TipoServicioRepository.java`
+- `backend/logolling-api/src/main/java/com/logolling/logolling_api/service/` — `FavoritoService.java`

@@ -1,6 +1,6 @@
 package com.logolling.logolling_api;
 
-import com.logolling.logolling_api.controller.CatalogoController;
+import com.logolling.logolling_api.controller.*;
 import com.logolling.logolling_api.entity.*;
 import com.logolling.logolling_api.exception.ManejadorErrores;
 import com.logolling.logolling_api.repository.*;
@@ -20,35 +20,38 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class CatalogoControllerTests {
-    private final TipoServicioRepository tipos = mock(TipoServicioRepository.class);
-    private final PublicacionRepository publicaciones = mock(PublicacionRepository.class);
+    private final TiposServicioRepository tipos = mock(TiposServicioRepository.class);
+    private final PublicacionesRepository publicaciones = mock(PublicacionesRepository.class);
     private final DisponibilidadSemanalRepository franjas = mock(DisponibilidadSemanalRepository.class);
-    private final TipoServicio tipo = mock(TipoServicio.class);
-    private final Publicacion publicacion = mock(Publicacion.class);
+    private final TiposServicio tipo = mock(TiposServicio.class);
+    private final Publicaciones publicacion = mock(Publicaciones.class);
     private MockMvc mvc;
 
     @BeforeEach
     void preparar() {
-        when(tipo.getId()).thenReturn(3);
+        when(tipo.getIdTipoServicio()).thenReturn(3);
         when(tipo.getNombre()).thenReturn("Tecnología");
         when(tipo.getIcono()).thenReturn("tecnologia");
-        when(publicacion.getId()).thenReturn(8_000_000_000L);
-        when(publicacion.getIdUsuario()).thenReturn(2L);
+        when(publicacion.getIdPublicacion()).thenReturn(8_000_000_000L);
+        when(publicacion.getUsuario()).thenReturn(mock(Usuarios.class));
+        when(publicacion.getUsuario().getIdUsuario()).thenReturn(2L);
         when(publicacion.getTipoServicio()).thenReturn(tipo);
         when(publicacion.getTitulo()).thenReturn("Clases de Java");
         when(publicacion.getDescripcion()).thenReturn("Programación");
-        when(publicacion.getModalidad()).thenReturn(Modalidad.ONLINE);
-        when(publicacion.getEstado()).thenReturn(EstadoPublicacion.ACTIVA);
-        var catalogo = new CatalogoService(tipos, publicaciones);
+        when(publicacion.getModalidad()).thenReturn(Publicaciones.Modalidad.ONLINE);
+        when(publicacion.getEstado()).thenReturn(Publicaciones.Estado.ACTIVA);
+        var catalogo = new CatalogoService(publicaciones);
         var reloj = Clock.fixed(Instant.parse("2026-12-07T08:30:00Z"), ZoneId.of("Europe/Madrid"));
-        mvc = MockMvcBuilders.standaloneSetup(new CatalogoController(catalogo,
-                new DisponibilidadService(catalogo, franjas, reloj)))
+        mvc = MockMvcBuilders.standaloneSetup(
+                new TiposServicioController(new TiposServicioService(tipos)),
+                new PublicacionesController(mock(PublicacionesService.class), catalogo,
+                        new DisponibilidadService(catalogo, franjas, reloj)))
                 .setControllerAdvice(new ManejadorErrores()).build();
     }
 
     @Test
     void devuelveCategoriasDelRepositorio() throws Exception {
-        when(tipos.findAll(Sort.by("nombre", "id"))).thenReturn(List.of(tipo));
+        when(tipos.findAll(Sort.by("nombre", "idTipoServicio"))).thenReturn(List.of(tipo));
         mvc.perform(get("/api/tipos-servicio")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].nombre").value("Tecnología"));
     }
@@ -56,7 +59,7 @@ class CatalogoControllerTests {
     @Test
     void combinaBusquedaLiteralCategoriaYPagina() throws Exception {
         var solicitud = PageRequest.of(1, 2);
-        when(publicaciones.buscar(EstadoPublicacion.ACTIVA, 3, "%Java!_%", solicitud))
+        when(publicaciones.buscar(Publicaciones.Estado.ACTIVA, 3, "%Java!_%", solicitud))
                 .thenReturn(new SliceImpl<>(List.of(publicacion), solicitud, true));
         mvc.perform(get("/api/publicaciones").param("texto", " Java_ ").param("categoria", "3")
                         .param("pagina", "1").param("limite", "2"))
@@ -80,7 +83,7 @@ class CatalogoControllerTests {
 
     @Test
     void detalleDevuelveActivaYOcultaInexistentes() throws Exception {
-        when(publicaciones.findByIdAndEstado(8_000_000_000L, EstadoPublicacion.ACTIVA))
+        when(publicaciones.findByIdPublicacionAndEstado(8_000_000_000L, Publicaciones.Estado.ACTIVA))
                 .thenReturn(Optional.of(publicacion));
         mvc.perform(get("/api/publicaciones/8000000000")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.titulo").value("Clases de Java"));
@@ -90,7 +93,7 @@ class CatalogoControllerTests {
 
     @Test
     void usaDiaLocalYHoraTruncadaConAusenciaNoDisponible() throws Exception {
-        when(publicaciones.findByIdAndEstado(1L, EstadoPublicacion.ACTIVA)).thenReturn(Optional.of(publicacion));
+        when(publicaciones.findByIdPublicacionAndEstado(1L, Publicaciones.Estado.ACTIVA)).thenReturn(Optional.of(publicacion));
         mvc.perform(get("/api/publicaciones/1/disponibilidad")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("NO_DISPONIBLE"))
                 .andExpect(jsonPath("$.diaSemana").value(1))

@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import com.marponlac.logolling.ui.navigation.NavegacionLogolling
+import com.marponlac.logolling.ui.navigation.LogollingConSesion
 import com.marponlac.logolling.ui.theme.LogollingTheme
 
 class MainActivity : ComponentActivity() {
@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             LogollingTheme {
-                NavegacionLogolling()
+                LogollingConSesion()
             }
         }
     }

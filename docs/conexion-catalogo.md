@@ -20,9 +20,11 @@ MySQL → Hibernate → repositorio Java → servicio → controlador REST → J
 | Método | Ruta | Respuesta |
 | --- | --- | --- |
 | GET | `/api/tipos-servicio` | Array de categorías ordenado por nombre. |
-| GET | `/api/publicaciones` | Página de publicaciones activas, ordenada por ID descendente. |
+| GET | `/api/publicaciones?pagina=0` | Página de publicaciones activas, ordenada por ID descendente. |
 | GET | `/api/publicaciones/{id}` | Una publicación activa. |
 | GET | `/api/publicaciones/{id}/disponibilidad` | Estado actual del autor de una publicación activa. |
+
+El cliente del catálogo siempre envía `pagina`. Una petición autenticada sin parámetros mantiene el array de publicaciones de main. La respuesta pública sin parámetros sigue paginada. Las categorías incluyen también `idTipoServicio` y el detalle incluye los identificadores de main.
 
 Los cuatro parámetros de listado se pueden combinar. `texto` busca un fragmento literal sin distinguir mayúsculas en título y descripción, con un máximo de 200 caracteres no blancos tras recortar los extremos. `categoria` acepta un ID positivo. `pagina` empieza en 0. `limite` empieza en 20 y admite de 1 a 100. Una consulta sin coincidencias devuelve una página vacía con HTTP 200.
 
@@ -76,33 +78,11 @@ Abre la carpeta `android/` en Android Studio. Usa el SDK indicado por Gradle y c
 
 Para release configura un servidor HTTPS con `-PlogollingApiUrlRelease=https://tu-servidor/`. Si omites la propiedad, la compilación lleva una URL de marcador reservada e inutilizable. En Android 17, prueba con la VPN de Tailscale activa. Si configuras una IP de una LAN Wi-Fi o Ethernet para pruebas, Android puede requerir el permiso de red local. [Permiso ACCESS_LOCAL_NETWORK](https://developer.android.com/reference/android/Manifest.permission#ACCESS_LOCAL_NETWORK).
 
-Empieza en `viewmodel/CatalogoViewModel.kt` y `data/model/Publicacion.kt`. Cuando tengas Inicio y Buscar en navegación, crea una instancia por destino. Si los alojas bajo el mismo propietario de ViewModels, usa claves distintas para que Buscar pueda filtrar sin cambiar Inicio.
-
-```kotlin
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.marponlac.logolling.viewmodel.CatalogoViewModel
-
-val viewModel: CatalogoViewModel = viewModel(
-    key = "buscar", factory = CatalogoViewModel.Factory
-)
-val estado by viewModel.estado.collectAsStateWithLifecycle()
-
-// Pasa estado.publicaciones a LazyColumn y estado.categorias a LazyRow.
-// onValueChange = viewModel::buscarPublicaciones
-// onClick = { viewModel.seleccionarCategoria(categoria.id) }
-// viewModel.seleccionarCategoria(null) vuelve a mostrar todas las categorías.
-```
-
-La primera carga es automática. Usa `cargando`, `error` y `sinResultados` para el listado, y `cargandoCategorias` y `errorCategorias` para categorías. Al acercarte al final, llama a `cargarSiguientePagina()` si `haySiguiente`. Usa `cargandoSiguiente` para indicar el progreso. Puedes volver a llamar a esa función tras un error de paginación o usar `recargar()` para volver a la primera página. Las búsquedas esperan 300 ms y cancelan la consulta anterior. El repositorio también permite recuperar el detalle por ID.
+Inicio, Buscar y Favoritos comparten un `CatalogoViewModel` por sesión. Los filtros y las listas conservan el comportamiento de Alex. Las búsquedas esperan 300 ms y cancelan la consulta anterior. El repositorio también permite recuperar el detalle por ID.
 
 ## Integración con el equipo
 
-- El login de `Lucia` todavía tiene pendiente conectar la autenticación. La rama `markydev` tiene una entidad `Usuarios` sin integrar en `Alex`. Al incorporarla, mapea `id_usuario` como `Long` para coincidir con el `BIGINT` y conserva el flujo de hash seguro acordado por el equipo, con BCrypt o Argon2.
-- `FavoritoService` ya prepara listado, comprobación, alta idempotente y baja con la clave usuario–publicación. Cuando entre la autenticación, el controlador debe extraer el ID del principal autenticado. Las rutas previstas son `GET /api/favoritos`, `POST /api/favoritos/{idPublicacion}` y `DELETE /api/favoritos/{idPublicacion}`. Define sus DTO y códigos 401/403 con el contrato de autenticación del equipo.
-- Con las rutas autenticadas disponibles, conecta un repositorio Kotlin de favoritos con un único estado para la sesión, observado desde Inicio, Buscar y Favoritos. `CatalogoViewModel` cubre Inicio y Buscar. Favoritos sigue pendiente del servicio remoto autenticado.
-- Revisa `application.properties` al integrar `markydev`, porque ambas ramas editan la conexión. `Lucia` y `Julian` trabajan sobre la estructura Android anterior y pueden requerir mover sus cambios a `android/app` al integrarlos.
+Consulta [sesión, contratos y navegación](../android/INTEGRACION_MAIN.md). El catálogo usa las entidades comunes de main y mantiene los DTO de lectura necesarios para Android.
 
 ## Pruebas
 
@@ -111,11 +91,12 @@ cd backend/logolling-api
 ./mvnw clean verify
 ```
 
-Las pruebas Java usan JUnit 5, Mockito y MockMvc. Con Docker, Testcontainers levanta un MySQL 8.4 aislado, importa `database/sql/Logolling.sql` y prueba el recorrido con Hibernate en modo `validate`. Sin Docker se omite esa prueba de integración y se ejecutan las pruebas de controlador y servicio. Las pruebas no dependen de ZimaOS.
+Las pruebas Java usan JUnit 5, Mockito y MockMvc. Con Docker, Testcontainers levanta un MySQL 8.4 aislado, importa `database/sql/Logolling.sql`, aplica `001_mensajes_imagen.sql` y prueba el recorrido con Hibernate en modo `validate`. Sin Docker se omite esa prueba de integración y se ejecutan las pruebas de controlador, servicio e integración con H2 y JWT. Las pruebas no dependen de ZimaOS.
 
 ```bash
 cd android
-./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+./gradlew :app:test :app:assembleDebug :app:assembleRelease
+./gradlew :app:connectedDebugAndroidTest
 ```
 
 Las pruebas Kotlin usan JUnit, MockWebServer y el planificador de corrutinas de pruebas. Cubren contrato JSON, errores, filtros, carga, resultados vacíos, cancelación y paginación.

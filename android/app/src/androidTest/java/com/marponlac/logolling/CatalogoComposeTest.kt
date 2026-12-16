@@ -123,6 +123,32 @@ class CatalogoComposeTest {
         compose.onNodeWithContentDescription("Tecnología").assertIsDisplayed()
     }
 
+    @Test
+    fun buscarFiltraYConservaFavoritosAlCambiarDePestana() {
+        abrirApp()
+        compose.onNode(hasText("Buscar") and hasClickAction() and isSelectable()).performClick()
+        compose.onNodeWithContentDescription("Buscar").performTextInput("jav")
+        compose.onNodeWithText("Categoría").performClick()
+        compose.onNodeWithText("Tecnología").performClick()
+        esperarTexto("Java")
+        compose.onNodeWithContentDescription("Añadir a favoritos").performClick()
+        compose.onNodeWithText("Favorito").performClick()
+        compose.onNodeWithText("Java").assertIsDisplayed()
+    }
+
+    @Test
+    fun lasSeccionesPrivadasMantienenLaBarraYSolicitanSesion() {
+        abrirApp()
+        compose.onNodeWithText("Mensajes").performClick()
+        compose.onNodeWithText("Inicia sesión para consultar esta sección").assertIsDisplayed()
+        compose.onNodeWithText("Usuario").performClick()
+        compose.onNodeWithText("Historial de servicios").performClick()
+        compose.onNodeWithText("Inicia sesión para consultar esta sección").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Volver").performClick()
+        compose.onNodeWithText("Historial de servicios").assertHasClickAction()
+        compose.onNodeWithText("Inicio").performClick().assertIsSelected()
+    }
+
     private fun esperarTexto(texto: String) {
         compose.waitUntil(5_000) { compose.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
     }

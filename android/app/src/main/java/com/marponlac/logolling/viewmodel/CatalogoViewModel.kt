@@ -62,7 +62,7 @@ class CatalogoViewModel(
         recargar()
     }
 
-    // Favoritos de sesión hasta que la API exponga el recurso por usuario.
+    // Inicio, Buscar y Favoritos comparten este mapa durante la sesión actual.
     fun alternarFavorito(publicacion: Publicacion) {
         estadoMutable.update { actual ->
             val favoritos = actual.favoritos

@@ -16,7 +16,7 @@ ss -ltn 'sport = :8080'
 
 Comprueba que MySQL aparece como miembro de la red, que su alias incluye `mysql` y que TCP 8080 está libre en la IP elegida. Si el alias disponible es `logolling-mysql`, usa ese nombre en `DB_HOST`. Elige `100.114.119.37` como `API_BIND_IP` solo si esa dirección aparece en las interfaces del host donde Docker publica el puerto.
 
-La base `logolling` y las categorías deben existir. Usa el usuario `logolling` con sus credenciales en MySQL. Para este despliegue de catálogo solo necesita lectura de las tablas consultadas. Adminer sigue accesible desde la red privada en `http://100.114.119.37:8095`. El backend alcanza MySQL mediante el puerto 3306 dentro de la red Docker.
+La base `logolling` y las categorías deben existir. Usa el usuario `logolling` con sus credenciales en MySQL. Comprueba que la cuenta de la API tiene permisos para las lecturas y escrituras de sus operaciones, en particular SELECT e INSERT de mensajes y valoraciones y UPDATE de lecturas. El cambio de esquema se aplica por separado con una cuenta autorizada. Adminer sigue accesible desde la red privada en `http://100.114.119.37:8095`. El backend alcanza MySQL mediante el puerto 3306 dentro de la red Docker.
 
 ```bash
 test -e .env || install -m 600 .env.example .env
@@ -24,13 +24,27 @@ chmod 600 .env
 nano .env
 ```
 
-Edita `DB_PASSWORD` con el valor real. Si la IP está en el host, coloca `API_BIND_IP=100.114.119.37` y conserva `API_PORT=8080`. La plantilla enlaza a `127.0.0.1` hasta que elijas la IP. Si usas caracteres `$` en la contraseña, usa comillas simples en el `.env` de Compose para que no se interpreten como interpolación. `API_TIME_ZONE` controla la disponibilidad actual. El ejemplo y el Dockerfile mantienen las credenciales fuera del repositorio y de la imagen.
+Conserva las credenciales existentes. Si preparas un entorno nuevo, configura `DB_PASSWORD` con el valor ya asignado a la API. Si la IP está en el host, coloca `API_BIND_IP=100.114.119.37` y conserva `API_PORT=8080`. La plantilla enlaza a `127.0.0.1` hasta que elijas la IP. Si usas caracteres `$` en la contraseña, usa comillas simples en el `.env` de Compose para que no se interpreten como interpolación. `API_TIME_ZONE` controla la disponibilidad actual. El ejemplo y el Dockerfile mantienen las credenciales fuera del repositorio y de la imagen.
+
+## Actualización manual de MySQL y adjuntos
+
+1. Guarda una copia de seguridad de la base y de la carpeta de adjuntos si ya existe. Conserva la imagen anterior de la API para poder volver atrás. No recrees MySQL ni su volumen.
+2. En Adminer selecciona la base `logolling` y comprueba la columna con `SHOW COLUMNS FROM mensajes LIKE 'imagen';`. Si falta, revisa y ejecuta **una sola vez** [001_mensajes_imagen.sql](../database/sql/001_mensajes_imagen.sql). Añade `imagen VARCHAR(64) NULL`. Si ya existe, verifica su tipo y longitud antes de continuar. No vuelvas a importar el esquema inicial en una base existente.
+3. Comprueba que `valoraciones.id_servicio` sigue siendo clave primaria y que la puntuación admite 1 a 5. No necesitas tablas adicionales ni cambios en servicios o valoraciones. Hibernate sigue en modo `validate` y el backend no ejecuta migraciones.
+4. En el `.env` privado conserva el `JWT_SECRET` Base64 de main (al menos 32 bytes decodificados) y la duración de sesión acordada en `JWT_EXPIRATION_MS`. Si no se define la duración, se usa una hora. No copies el secreto a Android. La app solo recibe tokens de usuario.
+5. Elige una ruta persistente privada del host y define `CHAT_IMAGES_HOST` en `.env`. Para una carpeta **nueva**, el siguiente ejemplo coincide con la plantilla. Adapta la ruta al almacenamiento de ZimaOS. Si ya existe, verifica el acceso del UID y GID 10001 antes de reutilizarla.
+
+```bash
+sudo install -d -o 10001 -g 10001 -m 0750 /DATA/AppData/logolling/chat
+```
+
+Compose monta esa carpeta en `/app/datos/chat` solo en el contenedor de la API. No la publiques como directorio web. MySQL conserva únicamente nombres UUID con extensión. Los adjuntos son JPEG o PNG de hasta 5 MiB, 20 millones de píxeles y 8192 píxeles por lado. Si hay proxy, admite peticiones multipart de 6 MiB. Incluye carpeta y base de datos en la misma estrategia de copias.
 
 ## Arrancar y verificar
 
 ```bash
 docker compose config --quiet
-docker compose up -d --build
+docker compose up -d --no-deps --build api
 docker compose ps
 docker compose logs --tail=100 api
 docker compose logs -f api
@@ -40,8 +54,11 @@ Desde otro equipo unido a la misma tailnet, verifica el alcance permitido por su
 
 ```bash
 curl -fsS --connect-timeout 5 http://100.114.119.37:8080/api/tipos-servicio
-curl -fsS --connect-timeout 5 http://100.114.119.37:8080/api/publicaciones
+curl -fsS --connect-timeout 5 'http://100.114.119.37:8080/api/publicaciones?pagina=0'
+curl -sS -o /dev/null -w '%{http_code}\n' http://100.114.119.37:8080/api/conversaciones
 ```
+
+La última comprobación debe devolver 401 sin token. Con dos cuentas de prueba, comprueba la bandeja, envía una imagen y consulta el adjunto desde la otra cuenta. Un tercero debe recibir 403. Tras recrear solo la API, comprueba que la imagen anterior sigue disponible. Si es necesario volver a la imagen anterior, conserva la columna nullable y los archivos.
 
 Las categorías deben coincidir con Adminer y el listado puede estar vacío si la base aún no tiene publicaciones activas. Si Spring falla al arrancar, consulta los logs de `api` y comprueba el alias de MySQL, la contraseña, los permisos del usuario y que se cargó el esquema original. Conserva el acceso dentro de la tailnet y mantén el puerto MySQL interno a Docker.
 
@@ -53,7 +70,7 @@ Usa el proxy privado del nodo Tailscale existente para alcanzar la API. Si el da
 
 ## Spring Boot fuera de Docker
 
-Para desarrollo local, ejecuta desde `backend/logolling-api` con un MySQL de desarrollo y define `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` en el entorno. En ejecución directa Spring también admite un `.env` con sintaxis Java Properties en ese directorio. Tras importar el SQL en tu instancia aislada:
+Para desarrollo local, ejecuta desde `backend/logolling-api` con un MySQL de desarrollo y define `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` y `CHAT_IMAGES_DIR` en el entorno. En ejecución local la carpeta predeterminada es `./datos/chat`. En ejecución directa Spring también admite un `.env` con sintaxis Java Properties en ese directorio. En una base vacía aislada aplica primero el esquema y después la migración antes de arrancar la API.
 
 ```bash
 ./mvnw spring-boot:run

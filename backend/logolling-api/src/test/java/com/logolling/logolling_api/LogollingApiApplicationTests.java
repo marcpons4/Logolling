@@ -1,7 +1,8 @@
 package com.logolling.logolling_api;
 
-import com.logolling.logolling_api.service.FavoritoService;
+import com.logolling.logolling_api.service.FavoritosService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.context.WebApplicationContext;
@@ -23,25 +24,30 @@ class LogollingApiApplicationTests {
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4")
             .withDatabaseName("logolling")
             .withCopyFileToContainer(MountableFile.forHostPath(Path.of("../../database/sql/Logolling.sql")
-                    .toAbsolutePath().normalize()), "/docker-entrypoint-initdb.d/01-logolling.sql");
+                    .toAbsolutePath().normalize()), "/docker-entrypoint-initdb.d/01-logolling.sql")
+            .withCopyFileToContainer(MountableFile.forHostPath(Path.of("../../database/sql/001_mensajes_imagen.sql")
+                    .toAbsolutePath().normalize()), "/docker-entrypoint-initdb.d/02-imagen.sql");
 
     @Test
-    void validaSqlRealYRecorreCatalogoYFavoritos() throws Exception {
+    void validaSqlRealYRecorreCatalogoYFavoritos(@TempDir Path carpeta) throws Exception {
         // Spring Boot 4.2 usa JUnit 6 en su extensión de pruebas. Arrancar la app
         // directamente permite probar el contexto real manteniendo JUnit 5.
         try (var contexto = new SpringApplicationBuilder(LogollingApiApplication.class).run(
                 "--spring.datasource.url=" + MYSQL.getJdbcUrl(),
                 "--spring.datasource.username=" + MYSQL.getUsername(),
                 "--spring.datasource.password=" + MYSQL.getPassword(),
+                "--logolling.imagenes.directorio=" + carpeta,
+                "--jwt.secret=" + ApiPrivadaTests.claveTemporal(),
                 "--server.address=127.0.0.1",
                 "--server.port=0")) {
             comprobarCatalogo((WebApplicationContext) contexto);
+            ApiPrivadaTests.comprobar((WebApplicationContext) contexto, carpeta);
         }
     }
 
     private void comprobarCatalogo(WebApplicationContext web) throws Exception {
         var sql = web.getBean(JdbcTemplate.class);
-        var favoritos = web.getBean(FavoritoService.class);
+        var favoritos = web.getBean(FavoritosService.class);
         sql.update("""
                 insert into usuarios (nombre, apellidos, email, contrasena_hash) values
                 ('Ana','Prueba','ana@example.test','valor-de-prueba'),
