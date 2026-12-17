@@ -10,8 +10,164 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="6b7616db-9adf-4179-a54e-aabfa75d6315" name="Changes" comment="resolviendo conflictos">
-      <change beforePath="$PROJECT_DIR$/.idea/gradle.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/gradle.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/INTEGRACION_MAIN.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/androidTest/java/com/marponlac/logolling/CatalogoComposeTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/androidTest/java/com/marponlac/logolling/HistorialComposeTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/androidTest/java/com/marponlac/logolling/MensajesComposeTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/debug/AndroidManifest.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/debug/java/com/marponlac/logolling/AplicacionDebug.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/model/Disponibilidad.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/model/EstadoDisponibilidad.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/model/EstadoPublicacion.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/model/Mensajeria.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/model/Modalidad.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/model/PaginaPublicaciones.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/model/Publicacion.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/model/ServicioCompletado.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/model/TipoServicio.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/FotoPerfil.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/SesionLogolling.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/api/CatalogoApi.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/api/HistorialApi.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/api/MensajesApi.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/api/SesionApi.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/dto/CatalogoDtos.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/dto/HistorialDtos.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/dto/IdentidadDto.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/dto/MensajesDtos.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/repository/CatalogoRepository.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/repository/HistorialRepository.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/repository/MensajesRepository.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/repository/SelectorImagen.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/Banderon.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/Buscador.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/EditorMensaje.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/Favorito.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/FechaLocal.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/ImagenMensaje.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/Modalidad.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/NavigationBarLogolling.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/TarjetaCategoria.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/TarjetaHistorial.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/components/TarjetaPublicacion.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/navigation/LogollingConSesion.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/navigation/NavegacionLogolling.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/screens/BuscarScreen.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/screens/ChatScreen.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/screens/FavoritosScreen.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/screens/HistorialScreen.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/screens/InicioScreen.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/screens/ListaPublicaciones.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/screens/MensajesScreen.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/viewmodel/CatalogoViewModel.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/viewmodel/HistorialViewModel.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/viewmodel/MensajesViewModel.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/banderon_disponible.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/banderon_no_disponible.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/banderon_preguntar.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_adjuntar_imagen.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_animales.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_buscar.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_categoria.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_cocina.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_deporte.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_desplegar.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_educacion.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_enviar_mensaje.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_estrella_historial.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_favorito.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_favorito_activo.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_idiomas.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_inicio.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_jardineria.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_lupa.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_manual.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_marcador.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_mensajes.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_musica.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_ojo_historial.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_reparaciones.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_tecno.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_usuario.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_volver.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/font/iosevka_charon_mono_bold.ttf" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/font/iosevka_charon_mono_regular.ttf" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/raw/iosevka_charon_mono_ofl.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/test/java/com/marponlac/logolling/data/CatalogoRepositoryTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/test/java/com/marponlac/logolling/data/HistorialRepositoryTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/test/java/com/marponlac/logolling/data/MensajesRepositoryTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/test/java/com/marponlac/logolling/data/SesionLogollingTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/test/java/com/marponlac/logolling/ui/components/IconoCategoriaTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/test/java/com/marponlac/logolling/viewmodel/CatalogoViewModelTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/test/java/com/marponlac/logolling/viewmodel/HistorialViewModelTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/test/java/com/marponlac/logolling/viewmodel/MensajesViewModelTest.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/.dockerignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/.env.example" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/Dockerfile" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/compose.yaml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/config/ConfiguracionHoraria.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/ErrorDto.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/FichaCatalogo.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/FranjaActual.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/HistorialDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/PaginaDto.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/exception/ErrorApi.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/exception/ManejadorErrores.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/CatalogoService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/DisponibilidadService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/ImagenesMensajes.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/ValidacionCatalogo.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/test/java/com/logolling/logolling_api/ApiPrivadaTests.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/test/java/com/logolling/logolling_api/CatalogoControllerTests.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/test/java/com/logolling/logolling_api/HistorialTests.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../backend/logolling-api/src/test/java/com/logolling/logolling_api/service/MensajesServiceTests.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../database/sql/001_mensajes_imagen.sql" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../docs/conexion-catalogo.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../docs/despliegue-zimaos.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/../.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../.idea/gradle.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../.idea/gradle.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/gradle.xml" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/inspectionProfiles/Project_Default.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/Project_Default.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/app/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/AndroidManifest.xml" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/AndroidManifest.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/MainActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/MainActivity.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/RetrofitClient.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/data/remote/RetrofitClient.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/theme/Color.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/theme/Color.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/theme/Theme.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/theme/Theme.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/theme/Type.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/marponlac/logolling/ui/theme/Type.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/res/values/themes.xml" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/res/values/themes.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle/libs.versions.toml" beforeDir="false" afterPath="$PROJECT_DIR$/gradle/libs.versions.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/config/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/config/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/ConversacionesController.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/ConversacionesController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/FavoritosController.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/FavoritosController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/MensajesController.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/MensajesController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/PublicacionesController.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/PublicacionesController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/ServiciosController.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/ServiciosController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/ValoracionesController.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/controller/ValoracionesController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/ConversacionDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/ConversacionDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/CrearMensajeDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/CrearMensajeDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/MensajeDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/MensajeDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/TipoServicioDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/dto/TipoServicioDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/entity/Mensajes.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/entity/Mensajes.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/exception/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/exception/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/ConversacionesRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/ConversacionesRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/FavoritosRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/FavoritosRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/MensajesRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/MensajesRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/PublicacionesRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/PublicacionesRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/ServiciosRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/repository/ServiciosRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/ConversacionesService.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/ConversacionesService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/FavoritosService.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/FavoritosService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/MensajesService.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/MensajesService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/ServiciosService.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/ServiciosService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/TiposServicioService.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/TiposServicioService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/ValoracionesService.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/java/com/logolling/logolling_api/service/ValoracionesService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/main/resources/application.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../backend/logolling-api/src/test/java/com/logolling/logolling_api/LogollingApiApplicationTests.java" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/logolling-api/src/test/java/com/logolling/logolling_api/LogollingApiApplicationTests.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../database/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/../database/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../docs/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/../docs/README.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -21,7 +177,10 @@
   <component name="ClangdSettings">
     <option name="formatViaClangd" value="false" />
   </component>
-  <component name="ExecutionTargetManager" SELECTED_TARGET="device_and_snapshot_combo_box_target[LocalEmulator::path=/home/marponlac/.android/avd/Medium_Phone.avd]" />
+  <component name="EmbeddingIndexingInfo">
+    <option name="cachedIndexableFilesCount" value="228" />
+  </component>
+  <component name="ExecutionTargetManager" SELECTED_TARGET="device_and_snapshot_combo_box_target[LocalEmulator::path=/home/kerap/.android/avd/Medium_Phone.avd]" />
   <component name="ExternalProjectsData">
     <projectState path="$PROJECT_DIR$">
       <ProjectState />
@@ -60,12 +219,16 @@
     &quot;assignee&quot;: &quot;marcpons4&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;https://github.com/marcpons4/Logolling.git&quot;,
-    &quot;accountId&quot;: &quot;cf049796-272e-4fee-aadd-f5f0e30beb37&quot;
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/marcpons4/Logolling.git",
+    "accountId": "1830696f-f4f2-4edd-b729-5d1613011ead"
   }
-}</component>
+}]]></component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 2,
   &quot;fromUser&quot;: false
@@ -82,16 +245,16 @@
   "keyToString": {
     "Android App.app.executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.cidr.known.project.marker": "true",
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.readMode.enableVisualFormatting": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "android.gradle.sync.needed": "true",
     "cf.first.check.clang-format": "false",
     "cidr.known.project.marker": "true",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "Merging main",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "/home/marponlac/Documentos/DAM2/Logolling/android"
   }

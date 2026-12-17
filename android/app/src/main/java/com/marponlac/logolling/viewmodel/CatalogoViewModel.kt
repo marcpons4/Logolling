@@ -1,0 +1,306 @@
+package com.marponlac.logolling.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.marponlac.logolling.data.model.Disponibilidad
+import com.marponlac.logolling.data.model.Publicacion
+import com.marponlac.logolling.data.model.TipoServicio
+import com.marponlac.logolling.data.remote.RetrofitClient
+import com.marponlac.logolling.data.repository.CatalogoRepository
+import com.marponlac.logolling.data.repository.ErrorCatalogo
+import com.marponlac.logolling.data.model.EstadoDisponibilidad
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** Estado que observan las pantallas del catálogo al recomponerse. */
+data class EstadoCatalogo(
+    val disponibilidades: Map<Long, Disponibilidad> = emptyMap(),
+    val categorias: List<TipoServicio> = emptyList(),
+    val publicaciones: List<Publicacion> = emptyList(),
+    val favoritos: Map<Long, Publicacion> = emptyMap(),
+    val textoBusqueda: String = "",
+    val categoriaSeleccionada: Int? = null,
+    val cargando: Boolean = true,
+    val cargandoCategorias: Boolean = false,
+    val cargandoSiguiente: Boolean = false,
+    val error: String? = null,
+    val errorCategorias: String? = null,
+    val pagina: Int = 0,
+    val haySiguiente: Boolean = false,
+    val categoriasInicio: Set<Int> = emptySet(),
+    val enBuscar: Boolean = false,
+    val ubicacion: String = "",
+    val disponibilidad: EstadoDisponibilidad? = null
+) {
+    val sinResultados: Boolean
+        get() = !cargando && error == null && publicaciones.isEmpty()
+
+    val errorInicialCompartido: Boolean
+        get() = error != null && error == errorCategorias && publicaciones.isEmpty()
+}
+
+class CatalogoViewModel(
+    private val repositorio: CatalogoRepository
+) : ViewModel() {
+
+    private val estadoMutable = MutableStateFlow(EstadoCatalogo())
+    val estado = estadoMutable.asStateFlow()
+
+    private var peticionCategorias: Job? = null
+    private var peticionPublicaciones: Job? = null
+
+    private val cargasHorario = mutableMapOf<Long, Job>()
+
+    init {
+        recargar()
+    }
+
+    // Inicio, Buscar y Favoritos comparten este mapa durante la sesión actual.
+    fun alternarFavorito(publicacion: Publicacion) {
+        estadoMutable.update { actual ->
+            val favoritos = actual.favoritos
+            actual.copy(
+                favoritos = if (publicacion.id in favoritos) {
+                    favoritos - publicacion.id
+                } else {
+                    favoritos + (publicacion.id to publicacion)
+                }
+            )
+        }
+    }
+
+    fun cargarCategorias() {
+        if (peticionCategorias?.isActive == true) return
+
+        estadoMutable.update {
+            it.copy(
+                cargandoCategorias = true,
+                errorCategorias = null
+            )
+        }
+
+        peticionCategorias = viewModelScope.launch {
+            try {
+                val categorias = repositorio.obtenerCategorias()
+
+                ensureActive()
+
+                estadoMutable.update {
+                    it.copy(
+                        categorias = categorias,
+                        cargandoCategorias = false
+                    )
+                }
+
+            } catch (error: ErrorCatalogo) {
+                ensureActive()
+
+                estadoMutable.update {
+                    it.copy(
+                        cargandoCategorias = false,
+                        errorCategorias = error.message
+                    )
+                }
+            }
+        }
+    }
+
+    fun cargarPublicaciones() {
+        if (peticionPublicaciones?.isActive != true) {
+            cargarPagina(0)
+        }
+    }
+
+    /** Espera una pausa breve al escribir para evitar una petición por cada tecla. */
+    fun buscarPublicaciones(texto: String) {
+        if (texto.length > 200 || estado.value.textoBusqueda == texto) return
+
+        estadoMutable.update {
+            it.copy(textoBusqueda = texto)
+        }
+
+        cargarPagina(0, esperaMs = 300)
+    }
+
+    fun seleccionarCategoria(categoria: Int?) {
+        if (estado.value.categoriaSeleccionada == categoria) return
+
+        estadoMutable.update {
+            it.copy(categoriaSeleccionada = categoria)
+        }
+
+        cargarPagina(0)
+    }
+
+    /** Conserva la selección de cada pestaña y reinicia su paginación al volver. */
+    fun mostrarBuscar(activo: Boolean) {
+        if (estado.value.enBuscar == activo) return
+        estadoMutable.update { it.copy(enBuscar = activo) }
+        cargarPagina(0)
+    }
+
+    fun alternarCategoria(id: Int) {
+        estadoMutable.update {
+            val seleccion = it.categoriasInicio
+            it.copy(categoriasInicio = if (id in seleccion) seleccion - id else seleccion + id)
+        }
+        cargarPagina(0)
+    }
+
+    fun cambiarUbicacion(valor: String) {
+        estadoMutable.update { it.copy(ubicacion = valor) }
+        cargarPagina(0, esperaMs = 300)
+    }
+
+    fun cambiarDisponibilidad(valor: EstadoDisponibilidad?) {
+        estadoMutable.update { it.copy(disponibilidad = valor) }
+        cargarPagina(0)
+    }
+
+    fun restablecerFiltros() {
+        estadoMutable.update {
+            it.copy(textoBusqueda = "", categoriaSeleccionada = null, ubicacion = "", disponibilidad = null)
+        }
+        cargarPagina(0)
+    }
+
+    fun recargar() {
+        cargarCategorias()
+        cargarPagina(0)
+    }
+
+    fun cargarSiguientePagina() {
+        val actual = estado.value
+
+        if (
+            actual.haySiguiente &&
+            peticionPublicaciones?.isActive != true
+        ) {
+            cargarPagina(actual.pagina + 1)
+        }
+    }
+
+    private fun cargarPagina(
+        pagina: Int,
+        esperaMs: Long = 0
+    ) {
+        peticionPublicaciones?.cancel()
+
+        val filtros = estado.value
+        val primeraPagina = pagina == 0
+        if (primeraPagina) {
+            cargasHorario.values.forEach { it.cancel() }
+            cargasHorario.clear()
+        }
+
+        estadoMutable.update {
+            if (primeraPagina) {
+                it.copy(
+                    publicaciones = emptyList(),
+                    cargando = true,
+                    cargandoSiguiente = false,
+                    error = null,
+                    pagina = 0,
+                    haySiguiente = false
+                )
+            } else {
+                it.copy(
+                    cargandoSiguiente = true,
+                    error = null
+                )
+            }
+        }
+
+        peticionPublicaciones = viewModelScope.launch {
+            try {
+                delay(esperaMs)
+
+                val seleccion = if (filtros.enBuscar) setOfNotNull(filtros.categoriaSeleccionada)
+                    else filtros.categoriasInicio
+                val disponibilidad = filtros.disponibilidad.takeIf { filtros.enBuscar }
+                val (resultado, horarios) = repositorio.buscarPagina(
+                    filtros.textoBusqueda.trim().ifEmpty { null }, seleccion,
+                    if (filtros.enBuscar) filtros.ubicacion.trim() else "", disponibilidad, pagina
+                )
+                // Una consulta cancelada no puede publicar resultados ni errores en la pantalla.
+                ensureActive()
+
+                estadoMutable.update {
+                    it.copy(
+                        disponibilidades = it.disponibilidades + horarios,
+                        publicaciones = (
+                                it.publicaciones + resultado.elementos
+                                ).distinctBy(Publicacion::id),
+                        cargando = false,
+                        cargandoSiguiente = false,
+                        pagina = resultado.pagina,
+                        haySiguiente = resultado.haySiguiente
+                    )
+                }
+
+                // Con el filtro activo ya tenemos los horarios necesarios para las banderas.
+
+                resultado.elementos.forEach { publicacion ->
+                    if (disponibilidad == null) cargarDisponibilidad(publicacion.id)
+                }
+
+            } catch (error: ErrorCatalogo) {
+                ensureActive()
+
+                estadoMutable.update {
+                    it.copy(
+                        cargando = false,
+                        cargandoSiguiente = false,
+                        error = error.message
+                    )
+                }
+            }
+        }
+    }
+
+    private fun cargarDisponibilidad(id: Long) {
+        if (cargasHorario[id]?.isActive == true) return
+        cargasHorario[id] = viewModelScope.launch {
+            try {
+                val disponibilidad =
+                    repositorio.obtenerDisponibilidad(id)
+
+                ensureActive()
+
+                estadoMutable.update {
+                    it.copy(
+                        disponibilidades = it.disponibilidades +
+                                (id to disponibilidad)
+                    )
+                }
+
+            } catch (error: ErrorCatalogo) {
+                ensureActive()
+
+                estadoMutable.update {
+                    it.copy(
+                        disponibilidades = it.disponibilidades - id
+                    )
+                }
+
+            }
+        }
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer {
+                CatalogoViewModel(
+                    CatalogoRepository(RetrofitClient.catalogo)
+                )
+            }
+        }
+    }
+}

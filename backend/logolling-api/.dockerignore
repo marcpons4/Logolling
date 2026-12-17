@@ -1,0 +1,7 @@
+.env
+.env.*
+target/
+.idea/
+.git/
+*.iml
+datos/

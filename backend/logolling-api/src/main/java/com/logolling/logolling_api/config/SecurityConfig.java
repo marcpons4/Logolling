@@ -44,7 +44,10 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/tipos-servicio/**").permitAll()
+                // El catálogo público de Alex solo devuelve fichas activas.
+                .requestMatchers(HttpMethod.GET, "/api/tipos-servicio/**", "/api/publicaciones",
+                        "/api/publicaciones/{id}", "/api/publicaciones/{id}/disponibilidad").permitAll()
+                .requestMatchers("/api/tipos-servicio/**").hasRole("ADMIN")
                 // Solo los administradores pueden listar todos los usuarios
                 .requestMatchers(HttpMethod.GET, "/api/usuarios", "/api/usuarios/").hasRole("ADMIN")
                 .anyRequest().authenticated()

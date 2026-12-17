@@ -2,11 +2,13 @@ package com.logolling.logolling_api.controller;
 
 import com.logolling.logolling_api.dto.*;
 import com.logolling.logolling_api.entity.Servicios;
+import com.logolling.logolling_api.entity.Usuarios;
 import com.logolling.logolling_api.service.ServiciosService;
 import jakarta.validation.Valid;
-import org.springframework.http.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import java.util.*;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/servicios")
@@ -17,28 +19,36 @@ public class ServiciosController {
         service = s;
     }
 
+    /** El filtro JWT ya ha comprobado la identidad del usuario de la petición. */
+    @GetMapping("/historial")
+    public List<HistorialDTO> historial(@AuthenticationPrincipal Usuarios usuario) {
+        return service.historial(usuario.getIdUsuario());
+    }
+
     @GetMapping("/{id}")
-    public ServicioDTO obtener(@PathVariable Long id) {
-        return service.obtener(id);
+    public ServicioDTO obtener(@PathVariable Long id, @AuthenticationPrincipal Usuarios usuario) {
+        return service.obtener(id, usuario.getIdUsuario());
     }
 
     @GetMapping("/solicitante/{idUsuario}")
-    public List<ServicioDTO> listarSolicitante(@PathVariable Long idUsuario) {
-        return service.listarSolicitante(idUsuario);
+    public List<ServicioDTO> listarSolicitante(@PathVariable Long idUsuario, @AuthenticationPrincipal Usuarios usuario) {
+        return service.listarSolicitante(idUsuario, usuario.getIdUsuario());
     }
 
     @GetMapping("/propietario/{idUsuario}")
-    public List<ServicioDTO> listarPropietario(@PathVariable Long idUsuario) {
-        return service.listarPropietario(idUsuario);
+    public List<ServicioDTO> listarPropietario(@PathVariable Long idUsuario, @AuthenticationPrincipal Usuarios usuario) {
+        return service.listarPropietario(idUsuario, usuario.getIdUsuario());
     }
 
     @PostMapping
-    public ResponseEntity<ServicioDTO> crear(@Valid @RequestBody CrearServicioDTO d) {
-        return ResponseEntity.status(201).body(service.crear(d));
+    public ResponseEntity<ServicioDTO> crear(@Valid @RequestBody CrearServicioDTO d,
+                                             @AuthenticationPrincipal Usuarios usuario) {
+        return ResponseEntity.status(201).body(service.crear(d, usuario.getIdUsuario()));
     }
 
     @PatchMapping("/{id}/estado")
-    public ServicioDTO estado(@PathVariable Long id, @RequestParam Servicios.Estado estado) {
-        return service.cambiarEstado(id, estado);
+    public ServicioDTO estado(@PathVariable Long id, @RequestParam Servicios.Estado estado,
+                              @AuthenticationPrincipal Usuarios usuario) {
+        return service.cambiarEstado(id, estado, usuario.getIdUsuario());
     }
 }

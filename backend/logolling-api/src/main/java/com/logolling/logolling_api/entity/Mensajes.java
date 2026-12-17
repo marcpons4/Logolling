@@ -1,6 +1,8 @@
 package com.logolling.logolling_api.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.Generated;
 import java.time.LocalDateTime;
 
 @Entity
@@ -23,6 +25,13 @@ public class Mensajes {
         @Column(name = "contenido", nullable = false, columnDefinition = "TEXT")
         private String contenido;
 
+        // MySQL solo conserva el nombre relativo asignado por el servidor.
+        @Column(name = "imagen", length = 64)
+        private String imagen;
+
+        // Recuperamos el CURRENT_TIMESTAMP de MySQL también al responder al envío.
+        @Generated
+        @ColumnDefault("CURRENT_TIMESTAMP")
         @Column(name = "fecha_envio", nullable = false, insertable = false, updatable = false)
         private LocalDateTime fechaEnvio;
 
@@ -58,6 +67,14 @@ public class Mensajes {
 
         public void setContenido(String contenido) {
                 this.contenido = contenido;
+        }
+
+        public String getImagen() {
+                return imagen;
+        }
+
+        public void setImagen(String imagen) {
+                this.imagen = imagen;
         }
 
         public LocalDateTime getFechaEnvio() {

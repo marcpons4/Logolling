@@ -2,7 +2,7 @@ package com.logolling.logolling_api.controller;
 
 import com.logolling.logolling_api.dto.*;
 import com.logolling.logolling_api.entity.Usuarios;
-import com.logolling.logolling_api.service.PublicacionesService;
+import com.logolling.logolling_api.service.*;
 
 import jakarta.validation.Valid;
 
@@ -18,8 +18,14 @@ public class PublicacionesController {
 
     private final PublicacionesService service;
 
-    public PublicacionesController(PublicacionesService s) {
-        service = s;
+    private final CatalogoService catalogo;
+    private final DisponibilidadService disponibilidad;
+
+    public PublicacionesController(PublicacionesService service, CatalogoService catalogo,
+                                   DisponibilidadService disponibilidad) {
+        this.service = service;
+        this.catalogo = catalogo;
+        this.disponibilidad = disponibilidad;
     }
 
     private Usuarios obtenerUsuario(Authentication authentication) {
@@ -31,14 +37,27 @@ public class PublicacionesController {
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
     }
 
+    // Android siempre envía página. La consulta autenticada sin parámetros conserva el array de main.
     @GetMapping
-    public List<PublicacionDTO> listar() {
-        return service.listar();
+    public ResponseEntity<?> listar(@RequestParam(required = false) String texto,
+                                    @RequestParam(required = false) Integer categoria,
+                                    @RequestParam(required = false) Integer pagina,
+                                    @RequestParam(required = false) Integer limite,
+                                    Authentication authentication) {
+        if (authentication != null && texto == null && categoria == null && pagina == null && limite == null) {
+            return ResponseEntity.ok(service.listar());
+        }
+        return ResponseEntity.ok(catalogo.buscar(texto, categoria, pagina == null ? 0 : pagina, limite == null ? 20 : limite));
     }
 
     @GetMapping("/{id}")
-    public PublicacionDTO obtener(@PathVariable Long id) {
-        return service.obtener(id);
+    public FichaCatalogo obtener(@PathVariable long id) {
+        return catalogo.publicacion(id);
+    }
+
+    @GetMapping("/{id}/disponibilidad")
+    public FranjaActual disponibilidad(@PathVariable long id) {
+        return disponibilidad.actualDePublicacion(id);
     }
 
     @GetMapping("/usuario/{idUsuario}")

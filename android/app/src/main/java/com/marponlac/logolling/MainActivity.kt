@@ -3,44 +3,22 @@ package com.marponlac.logolling
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.marponlac.logolling.ui.screens.Registro
+import com.marponlac.logolling.ui.navigation.LogollingConSesion
 import com.marponlac.logolling.ui.theme.LogollingTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         setContent {
             LogollingTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    //PruebaConexionAPI(modifier = Modifier.padding(innerPadding))
-                    Registro(modifier = Modifier.padding(innerPadding))
-                }
+                LogollingConSesion()
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    LogollingTheme {
-        Greeting("Android")
     }
 }
