@@ -4,12 +4,18 @@ import com.logolling.logolling_api.dto.AuthResponseDTO;
 import com.logolling.logolling_api.dto.LoginDTO;
 import com.logolling.logolling_api.dto.RegistroDTO;
 import com.logolling.logolling_api.entity.Usuarios;
+import com.logolling.logolling_api.exception.ReglaNegocioException;
 import com.logolling.logolling_api.repository.UsuariosRepository;
 import com.logolling.logolling_api.security.JwtService;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.support.SQLStateSQLExceptionTranslator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.SQLException;
 
 @Service
 @Transactional
@@ -35,7 +41,7 @@ public class AuthService {
 
         // Comprobamos si el email ya está registrado
         if (usuariosRepository.existsByEmail(datos.email())) {
-            throw new IllegalArgumentException("El email ya está registrado");
+            throw new ReglaNegocioException("El email ya está registrado");
         }
 
         // Ciframos la contraseña antes de guardarla
@@ -55,7 +61,18 @@ public class AuthService {
         );
 
         // Guardamos el usuario en MySQL
-        Usuarios usuarioGuardado = usuariosRepository.save(usuario);
+        Usuarios usuarioGuardado;
+        try {
+            usuarioGuardado = usuariosRepository.saveAndFlush(usuario);
+        } catch (DataIntegrityViolationException e) {
+            // El índice único también cubre las peticiones simultáneas que pasan la comprobación previa.
+            if (e.getMostSpecificCause() instanceof SQLException sql
+                    && new SQLStateSQLExceptionTranslator().translate("Registrar usuario", null, sql)
+                            instanceof DuplicateKeyException) {
+                throw new ReglaNegocioException("El email ya está registrado");
+            }
+            throw e;
+        }
 
         // Generamos su token JWT
         String token = jwtService.generarToken(usuarioGuardado);

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -64,21 +65,7 @@ class ApiPrivadaTests {
             """);
         var mvc = MockMvcBuilders.webAppContextSetup(web)
                 .addFilters(web.getBean("springSecurityFilterChain", Filter.class)).build();
-        String registro = """
-                {"nombre":"Mar","apellidos":"Prueba","email":"registro@example.test","contrasena":"solo-para-prueba"}
-                """;
-        // La longitud se valida sobre el texto introducido, antes de calcular el hash.
-        mvc.perform(post("/api/auth/register").contentType("application/json")
-                .content(registro.replace("solo-para-prueba", "corta")))
-                .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/auth/register").contentType("application/json").content(registro))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.token").isString());
-        mvc.perform(post("/api/auth/register").contentType("application/json").content(registro))
-                .andExpect(status().isConflict());
-        mvc.perform(post("/api/auth/login").contentType("application/json")
-                .content("""
-                        {"email":"registro@example.test","contrasena":"solo-para-prueba"}
-                        """)).andExpect(status().isOk()).andExpect(jsonPath("$.token").isString());
+        comprobarRegistro(mvc, sql);
         var jwt = web.getBean(JwtService.class);
         var usuarios = web.getBean(UsuariosRepository.class);
         String autora = "Bearer " + jwt.generarToken(usuarios.findById(71L).orElseThrow());
@@ -116,6 +103,41 @@ class ApiPrivadaTests {
                     {"idTipoServicio":15,"titulo":"Dibujo al natural","descripcion":"Sesión al aire libre","modalidad":"PRESENCIAL"}
                     """)).andExpect(status().isCreated()).andExpect(jsonPath("$.idUsuario").value(71));
         comprobarAcuerdo(mvc, autora, interesado);
+    }
+
+    private static void comprobarRegistro(MockMvc mvc, JdbcTemplate sql) throws Exception {
+        String email = "registro@example.test";
+        String clave = "ñ".repeat(99) + "a";
+        String registro = """
+                {"nombre":"Mar","apellidos":"Prueba","email":"%s","contrasena":"%s"}
+                """;
+        mvc.perform(post("/api/auth/register").contentType("application/json")
+                .content(registro.formatted(email, "corta")))
+                .andExpect(status().isBadRequest());
+        var registroCreado = mvc.perform(post("/api/auth/register").contentType("application/json")
+                .content(registro.formatted(email, clave)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.token").isString())
+                .andReturn();
+        String token = com.jayway.jsonpath.JsonPath.read(registroCreado.getResponse().getContentAsString(), "$.token");
+        mvc.perform(get("/api/usuarios/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.email").value(email));
+        mvc.perform(post("/api/auth/register").contentType("application/json")
+                .content(registro.formatted(email, clave)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("El email ya está registrado"));
+        String login = """
+                {"email":"%s","contrasena":"%s"}
+                """;
+        mvc.perform(post("/api/auth/login").contentType("application/json")
+                .content(login.formatted(email, clave)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.token").isString());
+        mvc.perform(post("/api/auth/login").contentType("application/json")
+                .content(login.formatted(email, "ñ".repeat(99) + "b")))
+                .andExpect(status().isConflict());
+        sql.update("update usuarios set contrasena_hash = ? where email = ?",
+                new BCryptPasswordEncoder().encode("clave-existente"), "c@example.test");
+        mvc.perform(post("/api/auth/login").contentType("application/json")
+                .content(login.formatted("c@example.test", "clave-existente")))
+                .andExpect(status().isOk());
     }
 
     private static void comprobarAcuerdo(MockMvc mvc, String prestador, String solicitante) throws Exception {
