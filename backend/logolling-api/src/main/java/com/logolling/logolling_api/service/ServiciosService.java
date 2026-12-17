@@ -17,18 +17,26 @@ public class ServiciosService {
     private final ServiciosRepository repo;
     private final PublicacionesRepository publicaciones;
     private final UsuariosRepository usuarios;
+    public static final List<Servicios.Estado> ACTIVOS = List.of(Servicios.Estado.PENDIENTE, Servicios.Estado.ACEPTADO, Servicios.Estado.EN_CURSO);
+    private final ConversacionesService chats;
     private final Clock reloj;
 
-    public ServiciosService(ServiciosRepository r, PublicacionesRepository p, UsuariosRepository u, Clock reloj) {
+    public ServiciosService(ServiciosRepository r, PublicacionesRepository p, UsuariosRepository u, Clock reloj, ConversacionesService chats) {
+        this.chats = chats;
         repo = r;
         publicaciones = p;
         usuarios = u;
         this.reloj = reloj;
     }
 
+    // MySQL guarda estas fechas con precisión de segundos. Un reintento recibe la misma fecha.
+    private LocalDateTime ahora() {
+        return LocalDateTime.now(reloj).withNano(0);
+    }
+
     private ServicioDTO dto(Servicios s) {
         return new ServicioDTO(s.getIdServicio(), s.getPublicacion().getIdPublicacion(),
-                s.getSolicitante().getIdUsuario(), s.getEstado(), s.getFechaServicio());
+                s.getSolicitante().getIdUsuario(), s.getEstado(), s.getFechaServicio(), s.isFinSolicitante(), s.isFinPrestador(), s.getFechaSolicitud(), s.getFechaInicio());
     }
 
     /** Los servicios se conservan aunque la publicación ya no esté activa en el catálogo. */
@@ -78,33 +86,65 @@ public class ServiciosService {
 
     public ServicioDTO crear(CrearServicioDTO d, Long usuario) {
         comprobarIdentidad(d.idSolicitante(), usuario);
-        Publicaciones p = publicaciones.findById(d.idPublicacion())
+        return solicitar(d.idPublicacion(), usuario).servicio();
+    }
+
+    public record Solicitud(ServicioDTO servicio, Long idConversacion) {}
+
+    public Solicitud solicitar(Long publicacion, Long usuario) {
+        // El bloqueo de la oferta serializa solicitud y borrado. Chat y acuerdo se guardan juntos.
+        Publicaciones p = publicaciones.bloquear(publicacion)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Publicación no encontrada"));
-        Usuarios u = usuarios.findById(usuario)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
-        if (p.getUsuario().getIdUsuario().equals(u.getIdUsuario()))
-            throw new ReglaNegocioException("No puedes solicitar tu propia publicación");
-        if (p.getEstado() != Publicaciones.Estado.ACTIVA)
-            throw new ReglaNegocioException("La publicación no está activa");
+        if (p.getEstado() != Publicaciones.Estado.ACTIVA || p.getUsuario().getIdUsuario().equals(usuario))
+            throw new ReglaNegocioException("Esta publicación no se puede solicitar");
+        var chat = chats.crear(new CrearConversacionDTO(publicacion, usuario), usuario);
+        var anterior = ultimo(publicacion, usuario);
+        if (anterior != null && ACTIVOS.contains(anterior.estado())) return new Solicitud(anterior, chat.idConversacion());
+        Usuarios u = usuarios.getReferenceById(usuario);
         Servicios s = new Servicios();
         s.setPublicacion(p);
         s.setSolicitante(u);
-        s.setFechaServicio(d.fechaServicio());
-        return dto(repo.save(s));
+        s.setFechaSolicitud(ahora());
+        s.registrarActividad(s.getFechaSolicitud());
+        return new Solicitud(dto(repo.save(s)), chat.idConversacion());
+    }
+
+    public ServicioDTO ultimo(Long publicacion, Long solicitante) {
+        return repo.findFirstByPublicacion_IdPublicacionAndSolicitante_IdUsuarioOrderByIdServicioDesc(publicacion, solicitante)
+                .map(this::dto).orElse(null);
+    }
+
+    public ServicioDTO acuerdoChat(Long chat, Long usuario) {
+        var c = chats.autorizada(chat, usuario);
+        return ultimo(c.getPublicacion().getIdPublicacion(), c.getInteresado().getIdUsuario());
     }
 
     public ServicioDTO cambiarEstado(Long id, Servicios.Estado estado, Long usuario) {
         Servicios s = repo.buscarParaEscritura(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Servicio no encontrado"));
         comprobarParticipante(s, usuario);
-        // El solicitante puede cancelar, pero no marcar su petición como completada para valorarla.
-        if (estado != Servicios.Estado.CANCELADO)
-            comprobarIdentidad(s.getPublicacion().getUsuario().getIdUsuario(), usuario);
-        if (s.getEstado() == Servicios.Estado.COMPLETADO)
-            throw new ReglaNegocioException("Un servicio completado se conserva en el historial");
-        if (estado == Servicios.Estado.COMPLETADO && s.getFechaServicio() == null)
-            s.setFechaServicio(LocalDateTime.now(reloj));
-        s.setEstado(estado);
-        return dto(repo.save(s));
+        var previo = s.getEstado();
+        boolean solicitante = usuario.equals(s.getSolicitante().getIdUsuario());
+        if (estado == Servicios.Estado.COMPLETADO && previo == Servicios.Estado.EN_CURSO) {
+            if (solicitante ? s.isFinSolicitante() : s.isFinPrestador()) return dto(s);
+            s.confirmarFin(solicitante);
+            // Solo la segunda persona completa el servicio. Repetir el mismo tick es inocuo.
+            if (s.isFinSolicitante() && s.isFinPrestador()) {
+                s.setEstado(estado);
+                s.setFechaServicio(ahora());
+            }
+        } else if (estado == Servicios.Estado.ACEPTADO && previo == Servicios.Estado.PENDIENTE && !solicitante) {
+            s.setEstado(estado);
+        } else if (estado == Servicios.Estado.EN_CURSO && previo == Servicios.Estado.ACEPTADO && solicitante) {
+            s.setEstado(estado);
+            s.setFechaInicio(ahora());
+        } else if ((previo == Servicios.Estado.PENDIENTE || previo == Servicios.Estado.ACEPTADO)
+                && (estado == Servicios.Estado.CANCELADO || estado == Servicios.Estado.RECHAZADO && !solicitante)) {
+            s.setEstado(estado);
+        } else {
+            throw new ReglaNegocioException("El estado o el participante no permiten esta acción");
+        }
+        s.registrarActividad(ahora());
+        return dto(s);
     }
 }

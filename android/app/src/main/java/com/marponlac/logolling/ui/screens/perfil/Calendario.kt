@@ -1,262 +1,68 @@
 package com.marponlac.logolling.ui.screens.perfil
 
-// ================= IMPORTACIONES =================
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-
-// ================= CALENDARIO =================
-
-/*
- * Estados de cada casilla:
- * 0 = Disponible (verde)
- * 1 = Preguntar (amarillo)
- * 2 = No disponible (rojo)
- *
- * En modo edición se puede cambiar el estado.
- * En modo lectura no se permiten modificaciones.
- */
+import com.marponlac.logolling.data.model.EstadoDisponibilidad
+import com.marponlac.logolling.data.remote.dto.FranjaDto
 
 @Composable
-fun CalendarioDisponibilidad(
-    modifier: Modifier = Modifier,
-
-    // Permite activar o desactivar la edición.
-    modoEdicion: Boolean = true,
-
-    // Lista con los estados de la cuadrícula del calendario.
-    disponibilidadInicial: List<Int> = List(21) { 2 },
-    dias: List<String> = listOf("L", "M", "X", "J", "V", "S", "D"),
-    // Horarios configurables.
-    horarios: List<String> = listOf(
-        "08:00 - 12:00",
-        "15:00 - 19:00",
-        "20:00 - 23:00"
-    ),
-
-    // Avisamos al componente que contiene el calendario
-    // cuando cambia algún estado.
-    onDisponibilidadCambiada: (List<Int>) -> Unit = {}
+internal fun CalendarioDisponibilidad(
+    franjas: List<FranjaDto>,
+    usuario: Long,
+    cambiar: ((FranjaDto) -> Unit)? = null,
 ) {
-
-    // Comprobamos que recibimos exactamente estados de la cuadrícula.
-    val valoresIniciales = if (disponibilidadInicial.size == dias.size * 3) {
-        disponibilidadInicial.map { it.coerceIn(0, 2) }
-    } else {
-        List(dias.size * 3) { 2 }
-    }
-
-    // Si llega una disponibilidad diferente desde fuera,
-    // actualizamos el estado interno del calendario.
-    var disponibilidad by remember(valoresIniciales) {
-        mutableStateOf(valoresIniciales)
-    }
-
-    // Nombres de las franjas horarias.
-
-
-    // Si no se reciben tres horarios, usamos los predeterminados.
-    val horariosMostrar = if (horarios.size == 3) {
-        horarios
-    } else {
-        listOf(
-            "08:00 - 12:00",
-            "15:00 - 19:00",
-            "20:00 - 23:00"
-        )
-    }
-
-// Colores de los tres estados.
-    val verde = Color(0xFF98CCA6)
-    val amarillo = Color(0xFFC9C299)
-    val rojo = Color(0xFFCB9998)
-
-    // Color de las cabeceras.
-    val colorCabecera = Color(0xFFE7E7E7)
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-
-        // ================= CUADRÍCULA =================
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            // Columna izquierda: días y casillas.
-            Column(
-                modifier = Modifier.weight(1.7f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+    val colores = listOf(Color(0xff70ba99), Color(0xffdec55d), Color(0xffc88088))
+    val datos = franjas.associateBy { it.diaSemana to it.hora.take(5) }
+    val dias = listOf("L", "M", "X", "J", "V", "S", "D")
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row {
+            Text("Hora", Modifier.width(56.dp))
+            dias.forEach { Text(it, Modifier.weight(1f)) }
+        }
+        repeat(24) { h ->
+            val hora = h.toString().padStart(2, '0') + ":00"
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-
-                // Cabecera de los días.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    dias.forEach { dia ->
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(36.dp)
-                                .background(
-                                    color = colorCabecera,
-                                    shape = RoundedCornerShape(5.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = dia,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Black
+                Text(hora, Modifier.width(56.dp))
+                dias.forEachIndexed { indice, dia ->
+                    val fila =
+                        datos[indice + 1 to hora]
+                            ?: FranjaDto(
+                                usuario,
+                                indice + 1,
+                                hora,
+                                EstadoDisponibilidad.NO_DISPONIBLE,
                             )
-                        }
-                    }
-                }
-
-                // Tres filas de disponibilidad.
-                horariosMostrar.indices.forEach { indiceFranja ->
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-
-                        dias.indices.forEach { indiceDia ->
-
-                            // Calculamos la posición de cada casilla.
-                            val indiceCelda = indiceFranja * dias.size + indiceDia
-
-                            val estado = disponibilidad[indiceCelda]
-
-                            // Asignamos un color según el estado.
-                            val colorCelda = when (estado) {
-                                0 -> verde
-                                1 -> amarillo
-                                2 -> rojo
-                                else -> amarillo
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .background(
-                                        color = colorCelda,
-                                        shape = RoundedCornerShape(4.dp)
+                    val estado = fila.estado
+                    Box(
+                        Modifier.weight(1f)
+                            .height(32.dp)
+                            .background(colores[estado.ordinal], RoundedCornerShape(4.dp))
+                            .semantics { contentDescription = "$dia $hora ${estado.etiqueta}" }
+                            .clickable(enabled = cambiar != null) {
+                                cambiar?.invoke(
+                                    fila.copy(
+                                        estado =
+                                            EstadoDisponibilidad.entries[(estado.ordinal + 1) % 3]
                                     )
-                                    .clickable(enabled = modoEdicion) {
-
-                                        // Secuencia:
-                                        // Verde -> Amarillo -> Rojo -> Verde.
-                                        val nuevoEstado = (estado + 1) % 3
-
-                                        // Creamos una nueva lista con el cambio.
-                                        val nuevaLista = disponibilidad.toMutableList()
-                                        nuevaLista[indiceCelda] = nuevoEstado
-
-                                        disponibilidad = nuevaLista
-
-                                        // Comunicamos el cambio al componente padre.
-                                        onDisponibilidadCambiada(nuevaLista)
-                                    }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Columna derecha: franjas y horarios.
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-
-                // Espacio para alinear los horarios con las cabeceras.
-                Box(
-                    modifier = Modifier.height(36.dp),
-                    contentAlignment = Alignment.CenterStart
-                ) {}
-
-                horariosMostrar.indices.forEach { indice ->
-
-                    Column(
-                        modifier = Modifier.height(48.dp),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = horariosMostrar[indice],
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-
-
-                    }
+                                )
+                            }
+                    )
                 }
             }
         }
+        EstadoDisponibilidad.entries.forEach {
+            Text("● ${it.etiqueta}", color = colores[it.ordinal])
+        }
     }
-}
-
-// ================= PREVIEW: EDICIÓN =================
-
-@Preview(
-    name = "Calendario editable",
-    showBackground = true,
-    widthDp = 360
-)
-@Composable
-fun CalendarioDisponibilidadPreviewEdicion() {
-
-    CalendarioDisponibilidad(
-        modoEdicion = true
-    )
-}
-
-// ================= PREVIEW: LECTURA =================
-
-@Preview(
-    name = "Calendario consulta",
-    showBackground = true,
-    widthDp = 360
-)
-@Composable
-fun CalendarioDisponibilidadPreviewLectura() {
-
-    CalendarioDisponibilidad(
-        modoEdicion = false,
-        dias = listOf("L", "M", "X", "J", "V"),
-        disponibilidadInicial = listOf(
-            0, 1, 2, 0, 1,
-            1, 0, 2, 1, 0,
-            2, 0, 1, 1, 0
-        )
-    )
 }

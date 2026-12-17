@@ -28,7 +28,7 @@ class HistorialTests {
     private final ValoracionesRepository valoraciones = mock(ValoracionesRepository.class);
     private final Clock reloj = Clock.fixed(Instant.parse("2026-12-01T10:00:00Z"), ZoneId.of("Europe/Madrid"));
     private final ServiciosService historial = new ServiciosService(servicios, mock(PublicacionesRepository.class),
-            mock(UsuariosRepository.class), reloj);
+            mock(UsuariosRepository.class), reloj, null);
     private final ValoracionesService puntuaciones = new ValoracionesService(valoraciones, servicios);
     private final Servicios servicio = new Servicios();
     private final CrearValoracionDTO solicitud = new CrearValoracionDTO(ID, (byte) 4, null);
@@ -95,11 +95,12 @@ class HistorialTests {
     void noPermiteOcultarUnCompletadoNiQueElSolicitanteCompleteSuPropiaPeticion() {
         assertThrows(ReglaNegocioException.class,
                 () -> historial.cambiarEstado(ID, Servicios.Estado.CANCELADO, PROPIETARIO));
-        servicio.setEstado(Servicios.Estado.ACEPTADO);
-        assertThrows(AccessDeniedException.class,
-                () -> historial.cambiarEstado(ID, Servicios.Estado.COMPLETADO, SOLICITANTE));
-        when(servicios.save(servicio)).thenReturn(servicio);
-        var dto = historial.cambiarEstado(ID, Servicios.Estado.COMPLETADO, PROPIETARIO);
+        servicio.setEstado(Servicios.Estado.PENDIENTE);
+        historial.cambiarEstado(ID, Servicios.Estado.ACEPTADO, PROPIETARIO);
+        historial.cambiarEstado(ID, Servicios.Estado.EN_CURSO, SOLICITANTE);
+        historial.cambiarEstado(ID, Servicios.Estado.COMPLETADO, PROPIETARIO);
+        assertEquals(Servicios.Estado.EN_CURSO, historial.cambiarEstado(ID, Servicios.Estado.COMPLETADO, PROPIETARIO).estado());
+        var dto = historial.cambiarEstado(ID, Servicios.Estado.COMPLETADO, SOLICITANTE);
         assertEquals(LocalDateTime.now(reloj), dto.fechaServicio());
     }
 

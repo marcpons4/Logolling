@@ -24,9 +24,7 @@ class LogollingApiApplicationTests {
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4")
             .withDatabaseName("logolling")
             .withCopyFileToContainer(MountableFile.forHostPath(Path.of("../../database/sql/Logolling.sql")
-                    .toAbsolutePath().normalize()), "/docker-entrypoint-initdb.d/01-logolling.sql")
-            .withCopyFileToContainer(MountableFile.forHostPath(Path.of("../../database/sql/001_mensajes_imagen.sql")
-                    .toAbsolutePath().normalize()), "/docker-entrypoint-initdb.d/02-imagen.sql");
+                    .toAbsolutePath().normalize()), "/docker-entrypoint-initdb.d/01-logolling.sql");
 
     @Test
     void validaSqlRealYRecorreCatalogoYFavoritos(@TempDir Path carpeta) throws Exception {

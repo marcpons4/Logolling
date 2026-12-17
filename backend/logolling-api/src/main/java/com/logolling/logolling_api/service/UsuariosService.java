@@ -3,7 +3,8 @@ package com.logolling.logolling_api.service;
 import com.logolling.logolling_api.dto.*;
 import com.logolling.logolling_api.entity.Usuarios;
 import com.logolling.logolling_api.exception.*;
-import com.logolling.logolling_api.repository.UsuariosRepository;
+import com.logolling.logolling_api.repository.*;
+import com.logolling.logolling_api.entity.Publicaciones;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
@@ -11,11 +12,19 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Service
 @Transactional
-    public class UsuariosService {
+public class UsuariosService {
     private final UsuariosRepository repo;
     private final PasswordEncoder encoder;
 
-    public UsuariosService(UsuariosRepository repo, PasswordEncoder encoder) {
+    private final PublicacionesRepository publicaciones;
+    private final ValoracionesRepository notas;
+    private final DisponibilidadSemanalService agenda;
+
+    public UsuariosService(UsuariosRepository repo, PasswordEncoder encoder, PublicacionesRepository publicaciones,
+            ValoracionesRepository notas, DisponibilidadSemanalService agenda) {
+        this.publicaciones = publicaciones;
+        this.notas = notas;
+        this.agenda = agenda;
         this.repo = repo;
         this.encoder = encoder;
     }
@@ -34,6 +43,33 @@ import org.springframework.security.crypto.password.PasswordEncoder;
         return dto(repo.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado")));
     }
 
+    @Transactional(readOnly = true)
+    public PerfilPublicoDTO perfil(Long id, Long visitante) {
+        var u = repo.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+        var resumen = notas.resumen(id);
+        var fichas = publicaciones.findByUsuario_IdUsuario(id).stream()
+                .filter(p -> p.getEstado() == Publicaciones.Estado.ACTIVA ||
+                        id.equals(visitante) && p.getEstado() != Publicaciones.Estado.ELIMINADA)
+                .map(FichaCatalogo::desde).toList();
+        return new PerfilPublicoDTO(id,u.getNombre(),u.getApellidos(),u.getDescripcion(),u.getFotoPerfil(),
+                resumen.getMedia(),resumen.getTotal(),agenda.listarUsuario(id),fichas);
+    }
+
+    public void editar(Long id, EditarPerfilDTO datos) {
+        var u = repo.getReferenceById(id);
+        u.setNombre(datos.nombre().strip());
+        u.setApellidos(datos.apellidos().strip());
+        u.setDescripcion(datos.descripcion());
+        if (datos.telefono() != null) u.setTelefono(datos.telefono());
+    }
+
+    public void cambiarClave(Long id, CambioClaveDTO datos) {
+        var u = repo.getReferenceById(id);
+        if (!encoder.matches(datos.actual(),u.getContrasenaHash()))
+            throw new ReglaNegocioException("Contraseña actual incorrecta");
+        u.setContrasenaHash(encoder.encode(datos.nueva()));
+    }
+
     public UsuarioDTO crear(CrearUsuarioDTO d) {
         if (repo.existsByEmail(d.email()))
             throw new ReglaNegocioException("El email ya está registrado");
@@ -50,7 +86,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
         u.setNombre(d.nombre());
         u.setApellidos(d.apellidos());
         u.setEmail(d.email());
-        u.setContrasenaHash(encoder.encode(d.contrasena()));
+        // La contraseña se modifica exclusivamente mediante el endpoint que comprueba la actual.
         u.setFotoPerfil(d.fotoPerfil());
         u.setDescripcion(d.descripcion());
         u.setTelefono(d.telefono());

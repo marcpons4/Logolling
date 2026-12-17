@@ -52,6 +52,14 @@ public class DisponibilidadSemanalService {
         return dto(repo.save(x));
     }
 
+    public List<DisponibilidadDTO> guardarSemana(Long usuario, List<CrearDisponibilidadDTO> cambios) {
+        for (var franja : cambios) {
+            if (!usuario.equals(franja.idUsuario())) throw new org.springframework.security.access.AccessDeniedException("Otro calendario");
+            guardar(franja);
+        }
+        return listarUsuario(usuario);
+    }
+
     public void eliminar(Long uid, Byte dia, java.time.LocalTime hora) {
         DisponibilidadSemanalId id = new DisponibilidadSemanalId(uid, dia, hora);
         if (!repo.existsById(id))

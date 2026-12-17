@@ -19,11 +19,13 @@ public class PublicacionesService {
     private final PublicacionesRepository repo;
     private final UsuariosRepository usuarios;
     private final TiposServicioRepository tipos;
+    private final ServiciosRepository acuerdos;
 
     public PublicacionesService(
             PublicacionesRepository r,
             UsuariosRepository u,
-            TiposServicioRepository t) {
+            TiposServicioRepository t, ServiciosRepository acuerdos) {
+        this.acuerdos = acuerdos;
         repo = r;
         usuarios = u;
         tipos = t;
@@ -48,7 +50,7 @@ public class PublicacionesService {
             Long idUsuario,
             boolean esAdmin) {
 
-        if (!p.getUsuario().getIdUsuario().equals(idUsuario) && !esAdmin) {
+        if (!p.getUsuario().getIdUsuario().equals(idUsuario)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "No tienes permiso para modificar esta publicación"
@@ -113,7 +115,7 @@ public class PublicacionesService {
             Long idUsuario,
             boolean esAdmin) {
 
-        Publicaciones p = repo.findById(id)
+        Publicaciones p = repo.bloquear(id)
                 .orElseThrow(() ->
                         new RecursoNoEncontradoException("Publicación no encontrada"));
 
@@ -134,12 +136,14 @@ public class PublicacionesService {
 
     public void eliminar(Long id, Long idUsuario, boolean esAdmin) {
 
-        Publicaciones p = repo.findById(id)
+        Publicaciones p = repo.bloquear(id)
                 .orElseThrow(() ->
                         new RecursoNoEncontradoException("Publicación no encontrada"));
 
         comprobarPropietario(p, idUsuario, esAdmin);
 
-        repo.delete(p);
+        if (acuerdos.existsByPublicacion_IdPublicacionAndEstadoIn(id, ServiciosService.ACTIVOS))
+            throw new ReglaNegocioException("Hay un acuerdo activo para esta publicación");
+        p.setEstado(Publicaciones.Estado.ELIMINADA);
     }
 }

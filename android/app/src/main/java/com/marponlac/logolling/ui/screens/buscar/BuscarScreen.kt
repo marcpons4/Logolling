@@ -1,27 +1,26 @@
 package com.marponlac.logolling.ui.screens.buscar
 
-import com.marponlac.logolling.ui.screens.publicaciones.CabeceraCatalogo
-import com.marponlac.logolling.ui.screens.publicaciones.ErrorConReintento
-import com.marponlac.logolling.ui.screens.publicaciones.ListaCatalogo
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
-import com.marponlac.logolling.data.model.EstadoDisponibilidad
-import com.marponlac.logolling.ui.components.banderon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.marponlac.logolling.R
+import com.marponlac.logolling.data.model.EstadoDisponibilidad
 import com.marponlac.logolling.ui.components.Buscador
+import com.marponlac.logolling.ui.components.banderon
+import com.marponlac.logolling.ui.screens.publicaciones.CabeceraCatalogo
+import com.marponlac.logolling.ui.screens.publicaciones.ErrorConReintento
+import com.marponlac.logolling.ui.screens.publicaciones.ListaCatalogo
 import com.marponlac.logolling.viewmodel.CatalogoViewModel
 import com.marponlac.logolling.viewmodel.EstadoCatalogo
 
@@ -31,6 +30,7 @@ fun BuscarScreen(
     vm: CatalogoViewModel,
     lista: LazyListState,
     margen: PaddingValues,
+    abrirDetalle: ((Long) -> Unit)? = null,
     volver: () -> Unit,
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
@@ -40,25 +40,31 @@ fun BuscarScreen(
         Buscador(estado.textoBusqueda, vm::buscarPublicaciones, Modifier.padding(16.dp, 8.dp))
         FlowRow(
             Modifier.padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box {
                 FilterChip(
                     selected = categoria != null,
                     onClick = { menuAbierto = true },
                     label = { Text(categoria?.nombre ?: "Categoría") },
-                    trailingIcon = { Icon(painterResource(R.drawable.ic_desplegar), null) }
+                    trailingIcon = { Icon(painterResource(R.drawable.ic_desplegar), null) },
                 )
                 DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                    DropdownMenuItem(text = { Text("Todas") }, onClick = {
-                        vm.seleccionarCategoria(null)
-                        menuAbierto = false
-                    })
-                    estado.categorias.forEach { opcion ->
-                        DropdownMenuItem(text = { Text(opcion.nombre) }, onClick = {
-                            vm.seleccionarCategoria(opcion.id)
+                    DropdownMenuItem(
+                        text = { Text("Todas") },
+                        onClick = {
+                            vm.seleccionarCategoria(null)
                             menuAbierto = false
-                        })
+                        },
+                    )
+                    estado.categorias.forEach { opcion ->
+                        DropdownMenuItem(
+                            text = { Text(opcion.nombre) },
+                            onClick = {
+                                vm.seleccionarCategoria(opcion.id)
+                                menuAbierto = false
+                            },
+                        )
                     }
                 }
             }
@@ -67,7 +73,9 @@ fun BuscarScreen(
                 FilterChip(
                     selected = estado.disponibilidad != null,
                     onClick = { horariosAbiertos = true },
-                    label = { Text(estado.disponibilidad?.etiqueta ?: "Todas las disponibilidades") }
+                    label = {
+                        Text(estado.disponibilidad?.etiqueta ?: "Todas las disponibilidades")
+                    },
                 )
                 DropdownMenu(horariosAbiertos, { horariosAbiertos = false }) {
                     (listOf(null) + EstadoDisponibilidad.entries).forEach { opcion ->
@@ -77,20 +85,24 @@ fun BuscarScreen(
                             onClick = {
                                 vm.cambiarDisponibilidad(opcion)
                                 horariosAbiertos = false
-                            }
+                            },
                         )
                     }
                 }
             }
             TextButton(onClick = vm::restablecerFiltros) { Text("Restablecer") }
         }
-        OutlinedTextField(estado.ubicacion, vm::cambiarUbicacion,
+        OutlinedTextField(
+            estado.ubicacion,
+            vm::cambiarUbicacion,
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            label = { Text("Ubicación") }, singleLine = true)
+            label = { Text("Ubicación") },
+            singleLine = true,
+        )
         if (estado.cargandoCategorias) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (!estado.errorInicialCompartido) {
             estado.errorCategorias?.let { ErrorConReintento(it, vm::cargarCategorias) }
         }
-        ListaCatalogo(estado, vm, lista, margen)
+        ListaCatalogo(estado, vm, lista, margen, abrirDetalle)
     }
 }

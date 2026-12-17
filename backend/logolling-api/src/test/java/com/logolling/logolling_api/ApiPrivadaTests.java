@@ -67,6 +67,10 @@ class ApiPrivadaTests {
         String registro = """
                 {"nombre":"Mar","apellidos":"Prueba","email":"registro@example.test","contrasena":"solo-para-prueba"}
                 """;
+        // La longitud se valida sobre el texto introducido, antes de calcular el hash.
+        mvc.perform(post("/api/auth/register").contentType("application/json")
+                .content(registro.replace("solo-para-prueba", "corta")))
+                .andExpect(status().isBadRequest());
         mvc.perform(post("/api/auth/register").contentType("application/json").content(registro))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.token").isString());
         mvc.perform(post("/api/auth/register").contentType("application/json").content(registro))
@@ -107,6 +111,37 @@ class ApiPrivadaTests {
                 .andExpect(jsonPath("$[0].estado").value("PREGUNTAR"));
         comprobarChat(mvc, autora, interesado, ajena, carpeta, sql);
         comprobarHistorial(mvc, autora, interesado, ajena);
+        mvc.perform(post("/api/publicaciones").header("Authorization", autora)
+                .contentType("application/json").content("""
+                    {"idTipoServicio":15,"titulo":"Dibujo al natural","descripcion":"Sesión al aire libre","modalidad":"PRESENCIAL"}
+                    """)).andExpect(status().isCreated()).andExpect(jsonPath("$.idUsuario").value(71));
+        comprobarAcuerdo(mvc, autora, interesado);
+    }
+
+    private static void comprobarAcuerdo(MockMvc mvc, String prestador, String solicitante) throws Exception {
+        // Un reintento recupera la solicitud pendiente y su conversación sin fotografía.
+        mvc.perform(post("/api/servicios/solicitar/17").header("Authorization", solicitante))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.servicio.idServicio").value(54))
+                .andExpect(jsonPath("$.idConversacion").value(31));
+        String ruta = "/api/servicios/54/estado";
+        mvc.perform(patch(ruta).param("estado","ACEPTADO").header("Authorization", prestador))
+                .andExpect(jsonPath("$.estado").value("ACEPTADO"));
+        mvc.perform(patch(ruta).param("estado","EN_CURSO").header("Authorization", solicitante))
+                .andExpect(jsonPath("$.estado").value("EN_CURSO"));
+        // Un participante que repite su confirmación sigue esperando al otro.
+        for (int intento = 0; intento < 2; intento++) {
+            mvc.perform(patch(ruta).param("estado","COMPLETADO").header("Authorization", prestador))
+                    .andExpect(jsonPath("$.estado").value("EN_CURSO"))
+                    .andExpect(jsonPath("$.finSolicitante").value(false));
+        }
+        mvc.perform(patch(ruta).param("estado","COMPLETADO").header("Authorization", solicitante))
+                .andExpect(jsonPath("$.estado").value("COMPLETADO")).andExpect(jsonPath("$.fechaServicio").isString());
+        mvc.perform(get("/api/usuarios/71/perfil").header("Authorization", solicitante))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.media").value(4.0))
+                .andExpect(jsonPath("$.email").doesNotExist());
+        mvc.perform(post("/api/servicios/solicitar/17").header("Authorization", solicitante))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.servicio.estado").value("PENDIENTE"))
+                .andExpect(jsonPath("$.idConversacion").value(31));
     }
 
     private static void comprobarChat(MockMvc mvc, String autora, String interesado, String ajena,

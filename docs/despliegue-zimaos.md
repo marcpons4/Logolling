@@ -30,7 +30,7 @@ Conserva las credenciales existentes. Si preparas un entorno nuevo, configura `D
 
 1. Guarda una copia de seguridad de la base y de la carpeta de adjuntos si ya existe. Conserva la imagen anterior de la API para poder volver atrás. No recrees MySQL ni su volumen.
 2. En Adminer selecciona la base `logolling` y comprueba la columna con `SHOW COLUMNS FROM mensajes LIKE 'imagen';`. Si falta, revisa y ejecuta **una sola vez** [001_mensajes_imagen.sql](../database/sql/001_mensajes_imagen.sql). Añade `imagen VARCHAR(64) NULL`. Si ya existe, verifica su tipo y longitud antes de continuar. No vuelvas a importar el esquema inicial en una base existente.
-3. Comprueba que `valoraciones.id_servicio` sigue siendo clave primaria y que la puntuación admite 1 a 5. No necesitas tablas adicionales ni cambios en servicios o valoraciones. Hibernate sigue en modo `validate` y el backend no ejecuta migraciones.
+3. Comprueba que `valoraciones.id_servicio` sigue siendo clave primaria y que la puntuación admite 1 a 5. Para la versión con acuerdos, ejecuta la migración 002 tras la comprobación de duplicados. Consulta la [guía de actualización y reversión](acuerdos-y-perfiles.md). Hibernate sigue en modo `validate` y el backend no ejecuta migraciones.
 4. En el `.env` privado conserva el `JWT_SECRET` Base64 de main (al menos 32 bytes decodificados) y la duración de sesión acordada en `JWT_EXPIRATION_MS`. Si no se define la duración, se usa una hora. No copies el secreto a Android. La app solo recibe tokens de usuario.
 5. Elige una ruta persistente privada del host y define `CHAT_IMAGES_HOST` en `.env`. Para una carpeta **nueva**, el siguiente ejemplo coincide con la plantilla. Adapta la ruta al almacenamiento de ZimaOS. Si ya existe, verifica el acceso del UID y GID 10001 antes de reutilizarla.
 
@@ -70,7 +70,7 @@ Usa el proxy privado del nodo Tailscale existente para alcanzar la API. Si el da
 
 ## Spring Boot fuera de Docker
 
-Para desarrollo local, ejecuta desde `backend/logolling-api` con un MySQL de desarrollo y define `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` y `CHAT_IMAGES_DIR` en el entorno. En ejecución local la carpeta predeterminada es `./datos/chat`. En ejecución directa Spring también admite un `.env` con sintaxis Java Properties en ese directorio. En una base vacía aislada aplica primero el esquema y después la migración antes de arrancar la API.
+Para desarrollo local, ejecuta desde `backend/logolling-api` con un MySQL de desarrollo y define `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` y `CHAT_IMAGES_DIR` en el entorno. En ejecución local la carpeta predeterminada es `./datos/chat`. En ejecución directa Spring también admite un `.env` con sintaxis Java Properties en ese directorio. En una base vacía aislada, el esquema de instalación actualizado ya incorpora las migraciones 001 y 002.
 
 ```bash
 ./mvnw spring-boot:run

@@ -7,7 +7,10 @@ data class Conversacion(
     val fotoPerfil: String?,
     val ultimoMensaje: String?,
     val fecha: String?,
-    val sinLeer: Long
+    val sinLeer: Long,
+    val titulo: String? = null,
+    val estadoAcuerdo: String? = null,
+    val idInterlocutor: Long? = null,
 )
 
 data class Mensaje(
@@ -16,7 +19,7 @@ data class Mensaje(
     val contenido: String,
     val fecha: String,
     val imagen: String?,
-    val leido: Boolean
+    val leido: Boolean,
 )
 
 /** Solo vive en el borrador local hasta enviar o cancelar. */

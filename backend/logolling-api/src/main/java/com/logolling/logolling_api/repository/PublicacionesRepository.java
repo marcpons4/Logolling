@@ -26,6 +26,10 @@ public interface PublicacionesRepository extends JpaRepository<Publicaciones, Lo
     @EntityGraph(attributePaths = "tipoServicio")
     Optional<Publicaciones> findByIdPublicacionAndEstado(Long id, Publicaciones.Estado estado);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Publicaciones p where p.idPublicacion = :id")
+    Optional<Publicaciones> bloquear(Long id);
+
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("select p from Publicaciones p where p.idPublicacion = :id and p.estado = :estado")
     Optional<Publicaciones> bloquearActiva(Long id, Publicaciones.Estado estado);

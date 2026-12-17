@@ -35,6 +35,14 @@ public class DisponibilidadSemanalController {
         return service.listarUsuario(idUsuario);
     }
 
+    public record Semana(@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Size(max=168)
+            List<@jakarta.validation.constraints.NotNull @Valid CrearDisponibilidadDTO> cambios) {}
+
+    @PutMapping("/semana")
+    public List<DisponibilidadDTO> semana(@Valid @RequestBody Semana semana, @AuthenticationPrincipal Usuarios usuario) {
+        return service.guardarSemana(usuario.getIdUsuario(), semana.cambios());
+    }
+
     @PostMapping
     public ResponseEntity<DisponibilidadDTO> crear(@Valid @RequestBody CrearDisponibilidadDTO d, @AuthenticationPrincipal Usuarios usuario) {
         comprobarTitular(d.idUsuario(), usuario);

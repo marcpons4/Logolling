@@ -77,6 +77,23 @@ public class UsuariosController {
         return service.actualizar(id, d);
     }
 
+    @GetMapping("/{id}/perfil")
+    public PerfilPublicoDTO perfil(@PathVariable Long id, Authentication auth) {
+        return service.perfil(id, ((Usuarios)auth.getPrincipal()).getIdUsuario());
+    }
+
+    @PatchMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void editar(@Valid @RequestBody EditarPerfilDTO datos, Authentication auth) {
+        service.editar(((Usuarios)auth.getPrincipal()).getIdUsuario(), datos);
+    }
+
+    @PutMapping("/me/clave")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clave(@Valid @RequestBody CambioClaveDTO datos, Authentication auth) {
+        service.cambiarClave(((Usuarios)auth.getPrincipal()).getIdUsuario(), datos);
+    }
+
     // ELIMINAR UN USUARIO
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(

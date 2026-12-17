@@ -64,12 +64,13 @@ public class ConversacionesService {
     @Transactional
     public ConversacionDTO crear(CrearConversacionDTO datos, Long usuario) {
         comprobarInteresado(datos.idInteresado(), usuario);
-        Publicaciones publicacion = publicaciones.findById(datos.idPublicacion())
+        Publicaciones publicacion = publicaciones.bloquear(datos.idPublicacion())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Publicación no encontrada"));
         if (publicacion.getUsuario().getIdUsuario().equals(usuario))
             throw new ReglaNegocioException("No puedes iniciar una conversación contigo mismo");
-        if (repo.findByPublicacion_IdPublicacionAndInteresado_IdUsuario(datos.idPublicacion(), usuario).isPresent())
-            throw new ReglaNegocioException("Ya existe una conversación para esta publicación");
+        var existente = repo.findByPublicacion_IdPublicacionAndInteresado_IdUsuario(datos.idPublicacion(), usuario);
+        if (existente.isPresent()) return obtener(existente.get().getIdConversacion(), usuario);
+        if (publicacion.getEstado() != Publicaciones.Estado.ACTIVA) throw new ReglaNegocioException("Publicación inactiva");
         Conversaciones chat = new Conversaciones();
         chat.setPublicacion(publicacion);
         chat.setInteresado(usuarios.getReferenceById(usuario));

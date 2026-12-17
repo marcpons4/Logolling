@@ -28,6 +28,9 @@ public interface ServiciosRepository extends JpaRepository<Servicios, Long> {
             """)
     List<Servicios> historial(Long usuario, Servicios.Estado estado);
 
+    Optional<Servicios> findFirstByPublicacion_IdPublicacionAndSolicitante_IdUsuarioOrderByIdServicioDesc(Long publicacion, Long solicitante);
+    boolean existsByPublicacion_IdPublicacionAndEstadoIn(Long id, List<Servicios.Estado> estados);
+
     // Las escrituras del mismo servicio esperan a que termine la transacción anterior.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Servicios s where s.idServicio = :id")

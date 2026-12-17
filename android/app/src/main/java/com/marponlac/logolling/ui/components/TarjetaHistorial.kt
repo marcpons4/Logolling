@@ -19,16 +19,21 @@ internal fun TarjetaHistorial(
     guardando: Boolean,
     pendiente: Int?,
     verDetalle: () -> Unit,
-    valorar: (Int) -> Unit
+    valorar: (Int) -> Unit,
 ) {
     TarjetaServicio(
+        nombre = servicio.nombreCompleto,
         titulo = servicio.titulo,
         foto = urlFotoPerfil(servicio.fotoPerfil),
         accion = {
             IconButton(onClick = verDetalle) {
-                Icon(painterResource(R.drawable.ic_ojo_historial), "Ver detalle de ${servicio.titulo}", tint = Texto)
+                Icon(
+                    painterResource(R.drawable.ic_ojo_historial),
+                    "Ver detalle de ${servicio.titulo}",
+                    tint = Texto,
+                )
             }
-        }
+        },
     ) {
         Text(servicio.nombreCompleto, style = MaterialTheme.typography.titleMedium)
         Text(servicio.categoria, style = MaterialTheme.typography.bodyMedium)
@@ -50,12 +55,17 @@ private fun Estrellas(puntuacion: Int?, valorar: ((Int) -> Unit)?) {
             val color = if (puntos <= (puntuacion ?: 0)) Acento else Texto.copy(alpha = 0.55f)
             if (valorar != null) {
                 IconButton(onClick = { valorar(puntos) }, modifier = Modifier.weight(1f)) {
-                    Icon(painterResource(R.drawable.ic_estrella_historial), "Valorar con $puntos de 5", tint = color)
+                    Icon(
+                        painterResource(R.drawable.ic_estrella_historial),
+                        "Valorar con $puntos de 5",
+                        tint = color,
+                    )
                 }
             } else {
-                val etiqueta = if (puntos == 1) {
-                    puntuacion?.let { "Valoración de $it sobre 5" } ?: "Sin valoración"
-                } else null
+                val etiqueta =
+                    if (puntos == 1) {
+                        puntuacion?.let { "Valoración de $it sobre 5" } ?: "Sin valoración"
+                    } else null
                 Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_estrella_historial), etiqueta, tint = color)
                 }

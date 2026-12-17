@@ -40,6 +40,21 @@ public class ServiciosController {
         return service.listarPropietario(idUsuario, usuario.getIdUsuario());
     }
 
+    @PostMapping("/solicitar/{publicacion}")
+    public ServiciosService.Solicitud solicitar(@PathVariable Long publicacion, @AuthenticationPrincipal Usuarios usuario) {
+        return service.solicitar(publicacion, usuario.getIdUsuario());
+    }
+
+    @GetMapping("/conversacion/{chat}")
+    public ResponseEntity<ServicioDTO> acuerdo(@PathVariable Long chat, @AuthenticationPrincipal Usuarios usuario) {
+        return ResponseEntity.ofNullable(service.acuerdoChat(chat, usuario.getIdUsuario()));
+    }
+
+    @GetMapping("/publicacion/{id}/ultimo")
+    public ResponseEntity<ServicioDTO> ultimo(@PathVariable Long id, @AuthenticationPrincipal Usuarios usuario) {
+        return ResponseEntity.ofNullable(service.ultimo(id, usuario.getIdUsuario()));
+    }
+
     @PostMapping
     public ResponseEntity<ServicioDTO> crear(@Valid @RequestBody CrearServicioDTO d,
                                              @AuthenticationPrincipal Usuarios usuario) {
