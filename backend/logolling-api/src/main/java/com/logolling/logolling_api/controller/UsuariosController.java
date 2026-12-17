@@ -60,7 +60,8 @@ public class UsuariosController {
 
     // OBTENER UN USUARIO POR ID
     @GetMapping("/{id}")
-    public UsuarioDTO obtener(@PathVariable Long id) {
+    public UsuarioDTO obtener(@PathVariable Long id, Authentication authentication) {
+        comprobarPermiso(id, authentication);
         return service.obtener(id);
     }
 

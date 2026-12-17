@@ -5,7 +5,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.marponlac.logolling.data.remote.RetrofitClient
+import com.marponlac.logolling.data.repository.FavoritosRepository
+import com.marponlac.logolling.ui.screens.auth.Acceso
 import com.marponlac.logolling.data.remote.SesionLogolling
 import com.marponlac.logolling.data.repository.CatalogoRepository
 import com.marponlac.logolling.viewmodel.CatalogoViewModel
@@ -14,13 +15,18 @@ import com.marponlac.logolling.viewmodel.CatalogoViewModel
 @Composable
 fun LogollingConSesion() {
     val sesion by SesionLogolling.sesion.collectAsStateWithLifecycle()
-    key(sesion) {
+    val cuenta = sesion ?: run {
+        Acceso()
+        return
+    }
+    key(cuenta) {
         val propietario = rememberViewModelStoreOwner()
         CompositionLocalProvider(LocalViewModelStoreOwner provides propietario) {
             val catalogo = viewModel {
-                CatalogoViewModel(CatalogoRepository(sesion?.catalogo ?: RetrofitClient.catalogo))
+                val repositorio = CatalogoRepository(cuenta.catalogo)
+                CatalogoViewModel(repositorio, FavoritosRepository(cuenta, repositorio))
             }
-            NavegacionLogolling(catalogo, fotoUsuario = sesion?.fotoPerfil, sesion = sesion)
+            NavegacionLogolling(catalogo, fotoUsuario = cuenta.fotoPerfil, sesion = cuenta)
         }
     }
 }

@@ -12,11 +12,13 @@ import retrofit2.Retrofit
 
 /** Una sesión comparte el cliente de Retrofit y Coil. Las fotos del chat no se guardan en disco. */
 class SesionApiLogolling internal constructor(
+    internal val identidad: com.marponlac.logolling.data.remote.dto.IdentidadDto,
     val idUsuario: Long,
     val fotoPerfil: String?,
     private val cliente: OkHttpClient,
     retrofit: Retrofit
 ) {
+    internal val cuenta = retrofit.create(CuentaApi::class.java)
     val catalogo = retrofit.create(CatalogoApi::class.java)
     val mensajes = retrofit.create(MensajesApi::class.java)
     val historial = retrofit.create(HistorialApi::class.java)
@@ -38,12 +40,13 @@ object SesionLogolling {
 
     internal suspend fun verificar(token: String, urlBase: String): SesionApiLogolling {
         require(token.isNotBlank())
-        val cliente = RetrofitClient.clienteSesion(urlBase, token)
+        var verificada: SesionApiLogolling? = null
+        val cliente = RetrofitClient.clienteSesion(urlBase, token) { verificada?.let { actual.compareAndSet(it, null) } }
         val retrofit = RetrofitClient.crear(urlBase, cliente)
         val identidad = retrofit.create(SesionApi::class.java).identidad()
         val id = requireNotNull(identidad.idUsuario)
         require(id > 0)
-        return SesionApiLogolling(id, urlFotoPerfil(identidad.fotoPerfil), cliente, retrofit)
+        return SesionApiLogolling(identidad, id, urlFotoPerfil(identidad.fotoPerfil), cliente, retrofit).also { verificada = it }
     }
 
     fun cerrar() {

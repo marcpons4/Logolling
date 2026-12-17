@@ -45,7 +45,7 @@ public class PublicacionesController {
                                     @RequestParam(required = false) Integer limite,
                                     Authentication authentication) {
         if (authentication != null && texto == null && categoria == null && pagina == null && limite == null) {
-            return ResponseEntity.ok(service.listar());
+            return ResponseEntity.ok(service.listarVisibles(obtenerUsuario(authentication).getIdUsuario(), esAdmin(authentication)));
         }
         return ResponseEntity.ok(catalogo.buscar(texto, categoria, pagina == null ? 0 : pagina, limite == null ? 20 : limite));
     }
@@ -61,7 +61,10 @@ public class PublicacionesController {
     }
 
     @GetMapping("/usuario/{idUsuario}")
-    public List<PublicacionDTO> listarUsuario(@PathVariable Long idUsuario) {
+    public List<PublicacionDTO> listarUsuario(@PathVariable Long idUsuario, Authentication authentication) {
+        if (!obtenerUsuario(authentication).getIdUsuario().equals(idUsuario) && !esAdmin(authentication)) {
+            return service.listarActivasPorUsuario(idUsuario);
+        }
         return service.listarPorUsuario(idUsuario);
     }
 

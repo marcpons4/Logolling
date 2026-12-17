@@ -52,13 +52,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // Extraemos el token
         String token = authHeader.substring(7);
 
-        // Comprobamos si el token es válido
-        if (jwtService.esTokenValido(token)
-                && SecurityContextHolder.getContext().getAuthentication() == null) {
-
-            // Recuperamos el ID del usuario desde el JWT
-            Long idUsuario = jwtService.obtenerIdUsuario(token);
-
+        Long idUsuario = jwtService.idVerificado(token);
+        if (idUsuario != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             // Buscamos al usuario en MySQL
             Usuarios usuario = usuariosRepository.findById(idUsuario)
                     .orElse(null);

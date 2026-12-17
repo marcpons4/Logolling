@@ -32,5 +32,9 @@ public interface PublicacionesRepository extends JpaRepository<Publicaciones, Lo
 
     List<Publicaciones> findByUsuario_IdUsuario(Long idUsuario);
 
+    List<Publicaciones> findByEstadoOrUsuario_IdUsuario(Publicaciones.Estado estado, Long usuario);
+
+    List<Publicaciones> findByUsuario_IdUsuarioAndEstado(Long usuario, Publicaciones.Estado estado);
+
     List<Publicaciones> findByEstado(Publicaciones.Estado estado);
 }

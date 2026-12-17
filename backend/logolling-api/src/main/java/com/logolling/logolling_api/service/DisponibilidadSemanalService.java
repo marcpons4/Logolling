@@ -29,15 +29,23 @@ public class DisponibilidadSemanalService {
     }
 
     public DisponibilidadDTO crear(CrearDisponibilidadDTO d) {
+        return guardar(d, true);
+    }
+
+    public DisponibilidadDTO guardar(CrearDisponibilidadDTO d) {
+        return guardar(d, false);
+    }
+
+    private DisponibilidadDTO guardar(CrearDisponibilidadDTO d, boolean soloNueva) {
         if (d.hora().getMinute() != 0 || d.hora().getSecond() != 0 || d.hora().getNano() != 0
                 || d.hora().getHour() > 23)
             throw new ReglaNegocioException("La hora debe ser una franja exacta");
         Usuarios u = usuarios.findById(d.idUsuario())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
         DisponibilidadSemanalId id = new DisponibilidadSemanalId(d.idUsuario(), d.diaSemana(), d.hora());
-        if (repo.existsById(id))
+        if (soloNueva && repo.existsById(id))
             throw new ReglaNegocioException("La franja ya existe");
-        DisponibilidadSemanal x = new DisponibilidadSemanal();
+        DisponibilidadSemanal x = repo.findById(id).orElseGet(DisponibilidadSemanal::new);
         x.setId(id);
         x.setUsuario(u);
         x.setEstado(d.estado());

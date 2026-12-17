@@ -64,6 +64,17 @@ class ApiPrivadaTests {
             """);
         var mvc = MockMvcBuilders.webAppContextSetup(web)
                 .addFilters(web.getBean("springSecurityFilterChain", Filter.class)).build();
+        String registro = """
+                {"nombre":"Mar","apellidos":"Prueba","email":"registro@example.test","contrasena":"solo-para-prueba"}
+                """;
+        mvc.perform(post("/api/auth/register").contentType("application/json").content(registro))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.token").isString());
+        mvc.perform(post("/api/auth/register").contentType("application/json").content(registro))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/auth/login").contentType("application/json")
+                .content("""
+                        {"email":"registro@example.test","contrasena":"solo-para-prueba"}
+                        """)).andExpect(status().isOk()).andExpect(jsonPath("$.token").isString());
         var jwt = web.getBean(JwtService.class);
         var usuarios = web.getBean(UsuariosRepository.class);
         String autora = "Bearer " + jwt.generarToken(usuarios.findById(71L).orElseThrow());
@@ -82,6 +93,18 @@ class ApiPrivadaTests {
         mvc.perform(get("/api/conversaciones")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/servicios/historial").header("Authorization","Bearer incorrecto"))
                 .andExpect(status().isUnauthorized());
+        String franja = """
+                {"idUsuario":71,"diaSemana":7,"hora":"09:00","estado":"DISPONIBLE"}
+                """;
+        mvc.perform(put("/api/disponibilidad").header("Authorization", ajena)
+                .contentType("application/json").content(franja)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/disponibilidad").header("Authorization", autora)
+                .contentType("application/json").content(franja)).andExpect(status().isOk());
+        mvc.perform(put("/api/disponibilidad").header("Authorization", autora)
+                .contentType("application/json").content(franja.replace("DISPONIBLE", "PREGUNTAR")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/disponibilidad/usuario/71").header("Authorization", autora))
+                .andExpect(jsonPath("$[0].estado").value("PREGUNTAR"));
         comprobarChat(mvc, autora, interesado, ajena, carpeta, sql);
         comprobarHistorial(mvc, autora, interesado, ajena);
     }

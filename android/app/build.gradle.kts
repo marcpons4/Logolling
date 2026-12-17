@@ -16,7 +16,16 @@ fun urlApi(propiedad: String, predeterminada: String, permiteHttp: Boolean): Str
 }
 
 val urlApiDebug = urlApi("logollingApiUrl", "http://100.114.119.37:8080/", permiteHttp = true)
-val urlApiRelease = urlApi("logollingApiUrlRelease", "https://logolling.invalid/", permiteHttp = false)
+val urlApiRelease = providers.gradleProperty("logollingApiUrlRelease").orNull?.let {
+    urlApi("logollingApiUrlRelease", it, permiteHttp = false)
+}.orEmpty()
+
+tasks.matching { it.name == "generateReleaseBuildConfig" }.configureEach {
+    val tieneUrl = urlApiRelease.isNotBlank()
+    doFirst {
+        require(tieneUrl) { "Configura logollingApiUrlRelease con la URL HTTPS de producción" }
+    }
+}
 
 android {
     namespace = "com.marponlac.logolling"
@@ -87,14 +96,4 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-
-    implementation(libs.lifecycle.viewmodel.compose)
-    implementation(libs.navigation.compose)
-    implementation(libs.constraintlayout.compose)
-
-    // Retrofit
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    // Conversión JSON
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-
 }

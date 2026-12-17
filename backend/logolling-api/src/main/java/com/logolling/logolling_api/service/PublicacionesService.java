@@ -56,6 +56,17 @@ public class PublicacionesService {
         }
     }
 
+    public List<PublicacionDTO> listarVisibles(Long usuario, boolean admin) {
+        if (admin) return listar();
+        return repo.findByEstadoOrUsuario_IdUsuario(Publicaciones.Estado.ACTIVA, usuario)
+                .stream().map(this::dto).toList();
+    }
+
+    public List<PublicacionDTO> listarActivasPorUsuario(Long usuario) {
+        return repo.findByUsuario_IdUsuarioAndEstado(usuario, Publicaciones.Estado.ACTIVA)
+                .stream().map(this::dto).toList();
+    }
+
     public List<PublicacionDTO> listar() {
         return repo.findAll().stream().map(this::dto).toList();
     }

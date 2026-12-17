@@ -10,6 +10,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
+    internal val auth by lazy { crear(BuildConfig.API_URL, OkHttpClient()).create(com.marponlac.logolling.data.remote.api.AuthApi::class.java) }
     val catalogo: CatalogoApi by lazy { crearCatalogo(BuildConfig.API_URL) }
 
     fun crearCatalogo(urlBase: String, cliente: OkHttpClient = OkHttpClient()): CatalogoApi =
@@ -25,7 +26,7 @@ object RetrofitClient {
     }
 
     /** Coil puede cargar avatares externos. El JWT solo viaja a la API de Logolling. */
-    internal fun clienteSesion(urlBase: String, token: String): OkHttpClient {
+    internal fun clienteSesion(urlBase: String, token: String, expirar: () -> Unit = {}): OkHttpClient {
         val base = urlBase.toHttpUrl()
         return OkHttpClient.Builder().addInterceptor { cadena ->
             val solicitud = cadena.request()
@@ -34,7 +35,7 @@ object RetrofitClient {
                 url.encodedPath.startsWith(base.encodedPath + "api/")
             val peticion = if (propia) solicitud.newBuilder().header("Authorization", "Bearer $token").build()
                 else solicitud
-            cadena.proceed(peticion)
+            cadena.proceed(peticion).also { if (propia && it.code == 401) expirar() }
         }.build()
     }
 }

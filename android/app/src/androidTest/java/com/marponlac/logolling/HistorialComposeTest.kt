@@ -1,12 +1,13 @@
 package com.marponlac.logolling
 
+import com.marponlac.logolling.ui.screens.historial.HistorialScreen
+
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.marponlac.logolling.data.remote.api.HistorialApi
 import com.marponlac.logolling.data.remote.dto.*
-import com.marponlac.logolling.ui.screens.HistorialScreen
 import com.marponlac.logolling.ui.theme.Acento
 import com.marponlac.logolling.ui.theme.LogollingTheme
 import org.junit.Assert.assertEquals

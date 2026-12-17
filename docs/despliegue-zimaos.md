@@ -77,3 +77,11 @@ Para desarrollo local, ejecuta desde `backend/logolling-api` con un MySQL de des
 ```
 
 Hibernate usa `ddl-auto=validate` y detecta diferencias con el esquema sin generar DDL. El despliegue remoto se confirma ejecutando los comandos de verificación desde la tailnet.
+
+## JAR verificable
+
+Desde `backend/logolling-api` ejecuta `bash mvnw clean verify`. El JAR ejecutable se genera en `target/`. Usa las variables del apartado anterior si lo arrancas con `java -jar`. Tras autenticarte, comprueba también que `GET /api/usuarios/me` devuelve tu identidad.
+
+## Comprobación de la versión desplegada
+
+El 17 de diciembre de 2026 la dirección de desarrollo respondió con diez categorías y una página de publicaciones en formato JSON. La petición sin JWT a `/api/usuarios/me` devolvió 404. Tras actualizar el contenedor, comprueba que esa misma petición devuelve 401 y que el login con una cuenta de prueba permite consultar el perfil. Desde Android, guarda una franja semanal, un favorito y una valoración con cuentas de prueba y comprueba su persistencia al volver a entrar.

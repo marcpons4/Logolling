@@ -1,5 +1,13 @@
 package com.marponlac.logolling.ui.navigation
 
+import com.marponlac.logolling.ui.screens.mensajes.MensajesScreen
+import com.marponlac.logolling.ui.screens.historial.HistorialScreen
+import com.marponlac.logolling.ui.screens.inicio.InicioScreen
+import com.marponlac.logolling.ui.screens.buscar.BuscarScreen
+import com.marponlac.logolling.ui.screens.favoritos.FavoritosScreen
+import com.marponlac.logolling.ui.screens.publicaciones.CabeceraCatalogo
+
+import com.marponlac.logolling.ui.screens.perfil.PantallaPerfil
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,7 +27,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.marponlac.logolling.R
 import com.marponlac.logolling.ui.components.NavigationBarLogolling
-import com.marponlac.logolling.ui.screens.*
 import com.marponlac.logolling.viewmodel.CatalogoViewModel
 
 enum class Destino(val nombre: String, val icono: Int) {
@@ -71,6 +78,10 @@ fun NavegacionLogolling(
     Scaffold(
         modifier = Modifier.safeDrawingPadding(),
         contentWindowInsets = WindowInsets(0),
+        topBar = {
+            val aviso by vm.avisoFavoritos.collectAsStateWithLifecycle()
+            aviso?.let { Button(onClick = vm::reintentarFavoritos) { Text("$it. Reintentar") } }
+        },
         bottomBar = {
             NavigationBarLogolling(actual, ::navegar, Modifier.padding(bottom = 8.dp))
         }
@@ -104,6 +115,7 @@ fun NavegacionLogolling(
                         Button(onClick = { historial = true }, modifier = Modifier.padding(16.dp)) {
                             Text("Historial de servicios")
                         }
+                        if (sesion != null) PantallaPerfil(sesion)
                         perfil?.invoke(Modifier.weight(1f))
                     }
                     sesion == null -> SinSesion(contenido, "Historial de servicios", ::volver)

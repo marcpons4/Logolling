@@ -45,31 +45,14 @@ public class JwtService {
                 .compact();
     }
 
-    // Obtiene el ID del usuario almacenado en el token
-    public Long obtenerIdUsuario(String token) {
-
-        Claims claims = Jwts.parser()
-                .verifyWith(obtenerClave())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-
-        return Long.parseLong(claims.getSubject());
-    }
-
-    // Comprueba si el token es válido
-    public boolean esTokenValido(String token) {
-
+    // La firma y la caducidad se validan en la misma lectura que identifica al usuario.
+    public Long idVerificado(String token) {
         try {
-            Jwts.parser()
-                    .verifyWith(obtenerClave())
-                    .build()
-                    .parseSignedClaims(token);
-
-            return true;
-
+            Claims claims = Jwts.parser().verifyWith(obtenerClave()).build()
+                    .parseSignedClaims(token).getPayload();
+            return Long.valueOf(claims.getSubject());
         } catch (JwtException | IllegalArgumentException e) {
-            return false;
+            return null;
         }
     }
 }

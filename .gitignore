@@ -14,3 +14,14 @@ local.properties
 .env
 .env.*
 !.env.example
+
+**/build/
+**/target/
+**/.idea/workspace.xml
+**/.idea/shelf/
+**/.idea/caches/
+**/.idea/libraries/
+**/.idea/deviceManager.xml
+**/.idea/deploymentTargetSelector.xml
+*.jwt
+**/datos/chat/

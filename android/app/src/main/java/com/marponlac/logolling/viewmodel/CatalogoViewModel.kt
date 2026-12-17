@@ -11,6 +11,9 @@ import com.marponlac.logolling.data.remote.RetrofitClient
 import com.marponlac.logolling.data.repository.CatalogoRepository
 import com.marponlac.logolling.data.repository.ErrorCatalogo
 import com.marponlac.logolling.data.model.EstadoDisponibilidad
+import com.marponlac.logolling.data.repository.FavoritosRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -47,7 +50,8 @@ data class EstadoCatalogo(
 }
 
 class CatalogoViewModel(
-    private val repositorio: CatalogoRepository
+    private val repositorio: CatalogoRepository,
+    private val favoritosRemotos: FavoritosRepository? = null
 ) : ViewModel() {
 
     private val estadoMutable = MutableStateFlow(EstadoCatalogo())
@@ -58,12 +62,56 @@ class CatalogoViewModel(
 
     private val cargasHorario = mutableMapOf<Long, Job>()
 
+    private val colaFavoritos = Mutex()
+    private val avisoMutable = MutableStateFlow<String?>(null)
+    val avisoFavoritos = avisoMutable.asStateFlow()
+    private var favoritosCargados = false
+
+    private suspend fun recuperarFavoritos(repo: FavoritosRepository) {
+        val favoritos = repo.cargar()
+        estadoMutable.update { it.copy(favoritos = favoritos) }
+        favoritos.keys.forEach(::cargarDisponibilidad)
+        favoritosCargados = true
+    }
+
+    // Serializar las pulsaciones conserva su orden aunque una respuesta tarde en llegar.
+    private fun sincronizar(cambio: suspend (FavoritosRepository) -> Unit) {
+        val repo = favoritosRemotos ?: return
+        viewModelScope.launch {
+            colaFavoritos.withLock {
+                try {
+                    cambio(repo)
+                    avisoMutable.value = null
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    favoritosCargados = false
+                    avisoMutable.value = "No se pudieron sincronizar los favoritos"
+                }
+            }
+        }
+    }
+
+    fun reintentarFavoritos() = sincronizar(::recuperarFavoritos)
+
     init {
+        reintentarFavoritos()
         recargar()
     }
 
-    // Inicio, Buscar y Favoritos comparten este mapa durante la sesión actual.
     fun alternarFavorito(publicacion: Publicacion) {
+        if (favoritosRemotos != null) {
+            sincronizar { repo ->
+                if (!favoritosCargados) recuperarFavoritos(repo)
+                val marcar = publicacion.id !in estado.value.favoritos
+                repo.guardar(publicacion.id, marcar)
+                estadoMutable.update {
+                    it.copy(favoritos = if (marcar) it.favoritos + (publicacion.id to publicacion)
+                        else it.favoritos - publicacion.id)
+                }
+            }
+            return
+        }
         estadoMutable.update { actual ->
             val favoritos = actual.favoritos
             actual.copy(

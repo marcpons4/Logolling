@@ -1,5 +1,8 @@
 package com.marponlac.logolling
 
+import com.marponlac.logolling.ui.screens.mensajes.ChatScreen
+import com.marponlac.logolling.ui.screens.mensajes.MensajesScreen
+
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.*
@@ -17,8 +20,6 @@ import com.marponlac.logolling.data.remote.dto.*
 import com.marponlac.logolling.data.repository.MensajesRepository
 import com.marponlac.logolling.data.repository.prepararImagen
 import com.marponlac.logolling.ui.components.EditorMensaje
-import com.marponlac.logolling.ui.screens.ChatScreen
-import com.marponlac.logolling.ui.screens.MensajesScreen
 import com.marponlac.logolling.ui.theme.LogollingTheme
 import com.marponlac.logolling.viewmodel.EstadoChat
 import com.marponlac.logolling.viewmodel.MensajesViewModel

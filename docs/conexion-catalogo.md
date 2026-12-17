@@ -76,7 +76,7 @@ Abre la carpeta `android/` en Android Studio. Usa el SDK indicado por Gradle y c
 ./gradlew :app:assembleDebug -PlogollingApiUrl=http://100.114.119.37:8080/
 ```
 
-Para release configura un servidor HTTPS con `-PlogollingApiUrlRelease=https://tu-servidor/`. Si omites la propiedad, la compilación lleva una URL de marcador reservada e inutilizable. En Android 17, prueba con la VPN de Tailscale activa. Si configuras una IP de una LAN Wi-Fi o Ethernet para pruebas, Android puede requerir el permiso de red local. [Permiso ACCESS_LOCAL_NETWORK](https://developer.android.com/reference/android/Manifest.permission#ACCESS_LOCAL_NETWORK).
+Para release configura la propiedad Gradle `logollingApiUrlRelease` con la URL HTTPS del entorno. Gradle la exige al generar la configuración de la variante release. En Android 17, prueba con la VPN de Tailscale activa. Si configuras una IP de una LAN Wi-Fi o Ethernet para pruebas, Android puede requerir el permiso de red local. [Permiso ACCESS_LOCAL_NETWORK](https://developer.android.com/reference/android/Manifest.permission#ACCESS_LOCAL_NETWORK).
 
 Inicio, Buscar y Favoritos comparten un `CatalogoViewModel` por sesión. Los filtros y las listas conservan el comportamiento de Alex. Las búsquedas esperan 300 ms y cancelan la consulta anterior. El repositorio también permite recuperar el detalle por ID.
 
