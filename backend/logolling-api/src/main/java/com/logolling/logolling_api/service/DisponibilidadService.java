@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 
@@ -24,13 +25,18 @@ public class DisponibilidadService {
 
     @Transactional(readOnly = true)
     public FranjaActual actualDePublicacion(long id) {
-        long idUsuario = catalogo.buscarActiva(id).getUsuario().getIdUsuario();
-        ZonedDateTime ahora = ZonedDateTime.now(reloj);
+        return actualDeUsuario(catalogo.buscarActiva(id).getUsuario().getIdUsuario());
+    }
+
+    @Transactional(readOnly = true)
+    public FranjaActual actualDeUsuario(long idUsuario) {
+        // La agenda semanal de Logolling se interpreta en la hora peninsular española.
+        ZonedDateTime ahora = reloj.instant().atZone(ZoneId.of("Europe/Madrid"));
         byte dia = (byte) ahora.getDayOfWeek().getValue();
         var hora = ahora.toLocalTime().truncatedTo(ChronoUnit.HOURS);
         var clave = new DisponibilidadSemanalId(idUsuario, dia, hora);
         var estado = franjas.findById(clave).map(DisponibilidadSemanal::getEstado)
                 .orElse(DisponibilidadSemanal.Estado.NO_DISPONIBLE);
-        return new FranjaActual(dia, hora.toString(), reloj.getZone().getId(), estado);
+        return new FranjaActual(dia, hora.toString(), ahora.getZone().getId(), estado);
     }
 }

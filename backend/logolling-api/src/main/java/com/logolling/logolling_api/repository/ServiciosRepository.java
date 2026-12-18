@@ -18,7 +18,6 @@ public interface ServiciosRepository extends JpaRepository<Servicios, Long> {
             select s from Servicios s
             join fetch s.publicacion p
             join fetch p.usuario propietario
-            join fetch p.tipoServicio
             join fetch s.solicitante solicitante
             left join fetch s.valoracion
             where s.estado = :estado

@@ -7,13 +7,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
-import com.marponlac.logolling.data.remote.urlFotoPerfil
+import coil3.ImageLoader
 import com.marponlac.logolling.ui.theme.Primario
 
 @Composable
-fun AvatarUsuario(nombre: String, foto: String?, modifier: Modifier) {
+fun AvatarUsuario(
+    nombre: String, foto: String?, modifier: Modifier,
+    imageLoader: ImageLoader? = LocalImagenesSesion.current,
+) {
     val iniciales =
         nombre
             .trim()
@@ -24,13 +25,6 @@ fun AvatarUsuario(nombre: String, foto: String?, modifier: Modifier) {
             .uppercase()
     Box(modifier.clip(CircleShape).background(Primario), contentAlignment = Alignment.Center) {
         Text(iniciales)
-        urlFotoPerfil(foto)?.let {
-            AsyncImage(
-                it,
-                "Foto de $nombre",
-                Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-            )
-        }
+        foto?.let { ImagenRemota(it, "Foto de $nombre", Modifier.matchParentSize(), imageLoader) }
     }
 }

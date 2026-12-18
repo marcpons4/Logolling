@@ -68,7 +68,7 @@ class CatalogoComposeTest {
     @Test
     fun tarjetaReorganizaImagenBanderonYMarcador() {
         val publicacion = Publicacion(
-            1, 2, TipoServicio(3, "Tecnología", "tecnologia"), "Java", "Clases",
+            1, 2, listOf(TipoServicio(3, "Tecnología", "tecnologia")), "Java", "Clases",
             null, Modalidad.ONLINE, null, EstadoPublicacion.ACTIVA
         )
         var imagen by mutableStateOf<String?>(null)
@@ -130,6 +130,7 @@ class CatalogoComposeTest {
         compose.onNodeWithContentDescription("Buscar").performTextInput("jav")
         compose.onNodeWithText("Categoría").performClick()
         compose.onNodeWithText("Tecnología").performClick()
+        compose.onNodeWithText("Listo").performClick()
         esperarTexto("Java")
         compose.onNodeWithContentDescription("Añadir a favoritos").performClick()
         compose.onNodeWithText("Favorito").performClick()
@@ -179,10 +180,10 @@ class CatalogoComposeTest {
         )
 
         override suspend fun obtenerPublicaciones(
-            texto: String?, categoria: Int?, pagina: Int, limite: Int
+            texto: String?, categorias: List<Int>, pagina: Int, limite: Int, semilla: Long?
         ): Response<PaginaPublicacionesDto> {
             if (fallaCatalogo) throw IOException("Sin conexión")
-            val resultados = if ((texto == "jav" && categoria == 3) || (texto == null && categoria == null)) {
+            val resultados = if ((texto == "jav" && 3 in categorias) || (texto == null && categorias.isEmpty())) {
                 (1..cantidad).map { publicacion(it.toLong()) }
             } else {
                 emptyList()

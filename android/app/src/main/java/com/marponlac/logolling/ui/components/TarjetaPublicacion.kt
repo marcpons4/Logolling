@@ -11,10 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.marponlac.logolling.data.model.EstadoDisponibilidad
 import com.marponlac.logolling.data.model.Publicacion
 import com.marponlac.logolling.ui.theme.Primario
@@ -47,11 +45,8 @@ fun Mytarjetapubli(
                     ?.takeIf { it.isNotBlank() }
                     ?.let { Dato(it, secundario, Modifier.widthIn(max = 130.dp * escala)) }
             }
-            Dato(
-                "${publicacion.tipoServicio.nombre} · ${publicacion.modalidad.etiqueta}",
-                secundario,
-                Modifier.fillMaxWidth(0.78f),
-            )
+            CategoriasPublicacion(publicacion, secundario)
+            Dato(publicacion.modalidad.etiqueta, secundario, Modifier.fillMaxWidth(0.68f))
             publicacion.ubicacion
                 ?.takeIf { it.isNotBlank() }
                 ?.let {
@@ -61,11 +56,10 @@ fun Mytarjetapubli(
                 }
         }
         if (mostrarImagenServicio && !publicacion.imagen.isNullOrBlank()) {
-            AsyncImage(
-                com.marponlac.logolling.data.remote.urlFotoPerfil(publicacion.imagen),
+            ImagenRemota(
+                publicacion.imagen,
                 publicacion.titulo,
                 Modifier.fillMaxWidth().aspectRatio(405f / 190).clip(RoundedCornerShape(10.dp)),
-                contentScale = ContentScale.Crop,
             )
         }
     }
@@ -132,6 +126,17 @@ internal fun TarjetaServicio(
             }
         }
     }
+}
+
+@Composable
+internal fun CategoriasPublicacion(publicacion: Publicacion, color: Color = Texto) {
+    // Limitamos el ancho para que los nombres puedan saltar de línea a la izquierda del banderín.
+    Text(
+        publicacion.tiposServicio.joinToString(" · ") { it.nombre },
+        Modifier.fillMaxWidth(0.68f),
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+    )
 }
 
 @Composable

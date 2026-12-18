@@ -76,7 +76,10 @@ class HistorialViewModelTest {
 
     @Test
     fun convierteRutasRelativasYDescartaUriLocales() {
-        assertTrue(urlFotoPerfil("/avatar/123")!!.endsWith("/avatar/123"))
+        val referencia = "api/usuarios/123/foto/48c55c1a-5f8c-42d7-ae0c-86eae06d129d.png"
+        assertTrue(urlFotoPerfil(referencia)!!.endsWith("/$referencia"))
+        assertNull(urlFotoPerfil("https://fotos.example.test/avatar.png"))
+        assertNull(urlFotoPerfil("api/../../fuera.png"))
         assertNull(urlFotoPerfil("file:///data/local"))
         assertNull(urlFotoPerfil("content://galeria/foto"))
     }

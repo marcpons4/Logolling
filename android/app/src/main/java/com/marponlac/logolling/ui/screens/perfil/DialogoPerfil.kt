@@ -8,6 +8,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.marponlac.logolling.data.model.ClaveNueva
+import com.marponlac.logolling.viewmodel.EditorImagenViewModel
 import com.marponlac.logolling.data.remote.*
 import com.marponlac.logolling.data.remote.api.*
 import com.marponlac.logolling.data.remote.dto.*
@@ -39,13 +44,20 @@ private fun ContenidoDialogo(
     alGuardar: () -> Unit,
 ) {
     var telefono by remember { mutableStateOf(telefonoInicial) }
-    val (ocupado, enviar) = accionRemota()
+    val (enviando, enviar) = accionRemota()
+    val editor: EditorImagenViewModel = viewModel(viewModelStoreOwner = rememberViewModelStoreOwner())
+    val foto by editor.estado.collectAsStateWithLifecycle()
+    val ocupado = enviando || foto.ocupado
+    LaunchedEffect(foto.guardado) {
+        if (foto.guardado) alGuardar()
+    }
     var nombre by remember { mutableStateOf(perfil.nombre) }
     var apellidos by remember { mutableStateOf(perfil.apellidos) }
     var descripcion by remember { mutableStateOf(perfil.descripcion.orEmpty()) }
     var actual by remember { mutableStateOf("") }
     var nueva by remember { mutableStateOf("") }
     var repetir by remember { mutableStateOf("") }
+    val requisitos = ClaveNueva(nueva)
     AlertDialog(
         onDismissRequest = { if (!ocupado) cerrar() },
         title = {
@@ -62,6 +74,7 @@ private fun ContenidoDialogo(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 when (dialogo) {
                     "perfil" -> {
+                        CampoImagen(editor, foto, perfil.fotoPerfil, "$nombre $apellidos")
                         CampoAcceso("Nombre", nombre, { nombre = it })
                         CampoAcceso("Apellidos", apellidos, { apellidos = it })
                         CampoAcceso("Teléfono", telefono, { telefono = it }, KeyboardType.Phone)
@@ -79,13 +92,14 @@ private fun ContenidoDialogo(
                             { nueva = it },
                             KeyboardType.Password,
                         )
+                        Requisitos(requisitos)
                         CampoAcceso(
                             "Confirmar contraseña",
                             repetir,
                             { repetir = it },
                             KeyboardType.Password,
                         )
-                        Requisitos(nueva, repetir)
+                        CoincidenciaClave(nueva, repetir)
                     }
                     "contacto" -> Text("El proyecto aún no tiene un destinatario configurado.")
                 }
@@ -107,21 +121,16 @@ private fun ContenidoDialogo(
                                 telefono.length <= 20) &&
                         (dialogo != "clave" ||
                             actual.isNotEmpty() &&
-                                nueva.isNotBlank() &&
-                                nueva.length in 8..100 &&
+                                requisitos.valida &&
                                 repetir == nueva),
                 onClick = {
                     when (dialogo) {
                         "salir" -> SesionLogolling.cerrar()
                         "perfil" ->
-                            enviar {
-                                sesion.intercambio.editarPerfil(
-                                    nombre,
-                                    apellidos,
-                                    descripcion,
-                                    telefono,
-                                )
-                                alGuardar()
+                            editor.guardar { imagen, quitarFoto ->
+                                val datos = DatosPerfil(nombre, apellidos, descripcion, telefono)
+                                val perfilGuardado = sesion.intercambio.editarPerfil(datos, imagen, quitarFoto)
+                                sesion.actualizarFoto(perfilGuardado.fotoPerfil)
                             }
                         "clave" ->
                             enviar {

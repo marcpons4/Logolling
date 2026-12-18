@@ -16,10 +16,16 @@ class SesionApiLogolling
 internal constructor(
     internal val identidad: com.marponlac.logolling.data.remote.dto.IdentidadDto,
     val idUsuario: Long,
-    val fotoPerfil: String?,
     private val cliente: OkHttpClient,
     retrofit: Retrofit,
 ) {
+    private val fotoActual = MutableStateFlow(identidad.fotoPerfil)
+    val fotoPerfil = fotoActual.asStateFlow()
+
+    internal fun actualizarFoto(referencia: String?) {
+        fotoActual.value = referencia
+    }
+
     internal val cuenta = retrofit.create(CuentaApi::class.java)
     val catalogo = retrofit.create(CatalogoApi::class.java)
     internal val intercambio =
@@ -60,7 +66,6 @@ object SesionLogolling {
         return SesionApiLogolling(
                 identidad,
                 id,
-                urlFotoPerfil(identidad.fotoPerfil),
                 cliente,
                 retrofit,
             )

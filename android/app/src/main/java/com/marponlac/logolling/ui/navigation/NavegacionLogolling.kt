@@ -20,6 +20,8 @@ import com.marponlac.logolling.R
 import com.marponlac.logolling.data.remote.SesionApiLogolling
 import com.marponlac.logolling.ui.components.NavigationBarLogolling
 import com.marponlac.logolling.ui.screens.buscar.BuscarScreen
+import com.marponlac.logolling.ui.components.AlActualizarFranja
+import com.marponlac.logolling.ui.components.LocalImagenesSesion
 import com.marponlac.logolling.ui.screens.favoritos.FavoritosScreen
 import com.marponlac.logolling.ui.screens.historial.HistorialScreen
 import com.marponlac.logolling.ui.screens.inicio.InicioScreen
@@ -135,7 +137,7 @@ fun NavegacionLogolling(
                                     if (eliminada) anteriores.filterNot { it == "detalle/$id" }
                                     else anteriores
                                 )
-                            vm.recargar()
+                            vm.publicacionesModificadas()
                             vm.reintentarFavoritos()
                         }
                 }
@@ -165,14 +167,17 @@ fun NavegacionLogolling(
                             mensajes != null -> mensajes(contenido)
                             sesion == null -> SinSesion(contenido, "Mensajes", ::volver)
                             else -> {
+                                val compartido = LocalImagenesSesion.current
                                 val contexto = LocalContext.current
-                                val imagenes = remember(sesion) { sesion.imagenes(contexto) }
-                                DisposableEffect(imagenes) { onDispose { imagenes.shutdown() } }
+                                val local = remember(sesion, compartido) {
+                                    if (compartido == null) sesion.imagenes(contexto) else null
+                                }
+                                DisposableEffect(local) { onDispose { local?.shutdown() } }
                                 MensajesScreen(
                                     contenido,
                                     sesion.idUsuario,
                                     sesion.mensajes,
-                                    imagenes,
+                                    compartido ?: checkNotNull(local),
                                     chatInicial,
                                     ::abrir,
                                     sesion,
@@ -182,6 +187,7 @@ fun NavegacionLogolling(
                     }
                 Destino.FAVORITO ->
                     estadosPantalla.SaveableStateProvider(Destino.FAVORITO.name) {
+                        AlActualizarFranja(vm, vm::actualizarDisponibilidadFavoritos)
                         FavoritosScreen(
                             estado,
                             vm::alternarFavorito,

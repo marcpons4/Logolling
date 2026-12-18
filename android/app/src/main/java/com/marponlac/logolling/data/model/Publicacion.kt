@@ -3,7 +3,7 @@ package com.marponlac.logolling.data.model
 data class Publicacion(
     val id: Long,
     val idUsuario: Long,
-    val tipoServicio: TipoServicio,
+    val tiposServicio: List<TipoServicio>,
     val titulo: String,
     val descripcion: String,
     val imagen: String?,

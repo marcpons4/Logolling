@@ -45,8 +45,7 @@ public class MensajesController {
     @GetMapping("/{id}/imagen")
     public ResponseEntity<Resource> imagen(@PathVariable Long id, @AuthenticationPrincipal Usuarios usuario) {
         Resource fichero = service.imagen(id, usuario.getIdUsuario());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .contentType(MediaTypeFactory.getMediaType(fichero).orElseThrow()).body(fichero);
+        return RespuestaImagen.descargar(fichero);
     }
 
     @PatchMapping("/{id}/leido")

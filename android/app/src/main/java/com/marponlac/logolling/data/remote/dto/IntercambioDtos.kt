@@ -12,6 +12,14 @@ internal data class PerfilDto(
     val valoraciones: Long,
     val calendario: List<FranjaDto>,
     val publicaciones: List<PublicacionDto>,
+    val disponibilidadActual: DisponibilidadDto? = null,
+)
+
+internal data class DatosPerfil(
+    val nombre: String,
+    val apellidos: String,
+    val descripcion: String,
+    val telefono: String,
 )
 
 internal data class Semana(val cambios: List<FranjaDto>)
@@ -19,10 +27,9 @@ internal data class Semana(val cambios: List<FranjaDto>)
 internal data class Oferta(
     val titulo: String,
     val descripcion: String,
-    val idTipoServicio: Int,
+    val idsTipoServicio: List<Int>,
     val modalidad: Modalidad,
     val ubicacion: String?,
-    val imagen: String?,
 )
 
 internal data class Acuerdo(

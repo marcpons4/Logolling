@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,7 +38,9 @@ class ApiPrivadaTests {
                 "--spring.datasource.url=jdbc:h2:mem:privada;MODE=MySQL",
                 "--spring.datasource.username=sa", "--spring.datasource.password=",
                 "--spring.jpa.hibernate.ddl-auto=create-drop",
-                "--logolling.imagenes.directorio=" + carpeta, "--jwt.secret=" + claveTemporal(),
+                "--logolling.imagenes.directorio=" + carpeta,
+                "--logolling.imagenes.perfiles=" + carpeta.resolve("perfiles"),
+                "--logolling.imagenes.publicaciones=" + carpeta.resolve("publicaciones"), "--jwt.secret=" + claveTemporal(),
                 "--server.address=127.0.0.1", "--server.port=0")) {
             comprobar((WebApplicationContext) contexto, carpeta);
         }
@@ -52,11 +55,12 @@ class ApiPrivadaTests {
             (82,'David','Peña Gil','d@example.test','-',true,false),
             (93,'Eva','Pérez','e@example.test','-',true,false)
             """);
-        sql.update("insert into tipos_servicio (id_tipo_servicio,nombre,icono) values (15,'Dibujo','manual')");
+        sql.update("insert into tipos_servicio (id_tipo_servicio,nombre,icono) values (15,'Dibujo','manual'), (16,'Pintura','manual')");
         sql.update("""
-            insert into publicaciones (id_publicacion,id_usuario,id_tipo_servicio,titulo,descripcion,modalidad,estado)
-            values (17,71,15,'Acuarela','Pintura','ONLINE','ACTIVA'), (18,82,15,'Óleo','Pintura','ONLINE','ACTIVA')
+            insert into publicaciones (id_publicacion,id_usuario,titulo,descripcion,modalidad,estado)
+            values (17,71,'Acuarela','Pintura','ONLINE','ACTIVA'), (18,82,'Óleo','Pintura','ONLINE','ACTIVA'), (19,93,'Pastel','Pintura','ONLINE','ACTIVA')
             """);
+        sql.update("insert into publicaciones_tipos_servicio (id_publicacion,id_tipo_servicio) values (17,15),(18,15),(18,16),(19,16)");
         sql.update("insert into conversaciones (id_conversacion,id_publicacion,id_interesado) values (31,17,82),(32,18,71),(33,18,93)");
         sql.update("""
             insert into servicios (id_servicio,id_publicacion,id_solicitante,estado,fecha_servicio) values
@@ -77,8 +81,18 @@ class ApiPrivadaTests {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/publicaciones")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.elementos").isArray());
-        mvc.perform(get("/api/publicaciones?pagina=0").header("Authorization", autora)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.elementos[0].tipoServicio.id").value(15));
+        String catalogo = "/api/publicaciones?limite=1&semilla=1234567&categoria=15&categoria=16";
+        // La publicación 18 coincide con dos categorías y debe ocupar una sola posición.
+        mvc.perform(get(catalogo + "&pagina=0").header("Authorization", autora))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.elementos[0].id").value(18))
+                .andExpect(jsonPath("$.elementos[0].tiposServicio.length()").value(2))
+                .andExpect(jsonPath("$.haySiguiente").value(true));
+        mvc.perform(get(catalogo + "&pagina=1").header("Authorization", autora))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.elementos[0].id").value(19))
+                .andExpect(jsonPath("$.haySiguiente").value(false));
+        mvc.perform(get("/api/usuarios/71/perfil").header("Authorization", autora))
+                .andExpect(jsonPath("$.publicaciones[0].id").value(17))
+                .andExpect(jsonPath("$.disponibilidadActual.zonaHoraria").value("Europe/Madrid"));
         mvc.perform(get("/api/publicaciones").header("Authorization", autora)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].idPublicacion").isNumber());
         mvc.perform(get("/api/conversaciones")).andExpect(status().isUnauthorized());
@@ -100,20 +114,85 @@ class ApiPrivadaTests {
         comprobarHistorial(mvc, autora, interesado, ajena);
         mvc.perform(post("/api/publicaciones").header("Authorization", autora)
                 .contentType("application/json").content("""
-                    {"idTipoServicio":15,"titulo":"Dibujo al natural","descripcion":"Sesión al aire libre","modalidad":"PRESENCIAL"}
+                    {"idsTipoServicio":[15,16],"titulo":"Dibujo al natural","descripcion":"Sesión al aire libre","modalidad":"PRESENCIAL"}
                     """)).andExpect(status().isCreated()).andExpect(jsonPath("$.idUsuario").value(71));
+        mvc.perform(put("/api/publicaciones/17").header("Authorization", autora)
+                .contentType("application/json").content("""
+                    {"idsTipoServicio":[],"titulo":"Acuarela","descripcion":"Pintura","modalidad":"ONLINE"}
+                    """)).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/publicaciones/17").header("Authorization", autora)
+                .contentType("application/json").content("""
+                    {"idsTipoServicio":[16],"titulo":"Acuarela","descripcion":"Pintura","modalidad":"ONLINE"}
+                    """)).andExpect(status().isOk()).andExpect(jsonPath("$.idsTipoServicio[0]").value(16));
         comprobarAcuerdo(mvc, autora, interesado);
+        comprobarImagenes(mvc, autora, interesado, carpeta, sql);
+    }
+
+    private static void comprobarImagenes(MockMvc mvc, String autora, String interesado, Path carpeta,
+                                        JdbcTemplate sql) throws Exception {
+        var salida = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB), "png", salida);
+        var imagen = new MockMultipartFile("imagen", "foto.png", "image/png", salida.toByteArray());
+        var falsa = new MockMultipartFile("imagen", "falsa.png", "image/png", new byte[] {1, 2, 3});
+        var perfil = new MockMultipartFile("datos", "", "application/json", """
+                {"nombre":"Clara","apellidos":"Soto Ruiz","telefono":"600123123"}
+                """.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        var foto = mvc.perform(multipart(HttpMethod.PUT, "/api/usuarios/me/perfil").file(perfil).file(imagen)
+                .header("Authorization", autora)).andExpect(status().isOk()).andReturn();
+        String rutaFoto = com.jayway.jsonpath.JsonPath.read(foto.getResponse().getContentAsString(), "$.fotoPerfil");
+        String ficheroFoto = sql.queryForObject("select foto_perfil from usuarios where id_usuario=71", String.class);
+        assertTrue(Files.exists(carpeta.resolve("perfiles").resolve(ficheroFoto)));
+        mvc.perform(get("/" + rutaFoto)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/" + rutaFoto).header("Authorization", interesado))
+                .andExpect(status().isOk()).andExpect(content().bytes(imagen.getBytes()));
+        mvc.perform(multipart(HttpMethod.PUT, "/api/usuarios/me/perfil").file(perfil).file(falsa)
+                .header("Authorization", autora)).andExpect(status().isUnsupportedMediaType());
+        mvc.perform(get("/" + rutaFoto).header("Authorization", interesado)).andExpect(status().isOk());
+        mvc.perform(multipart(HttpMethod.PUT, "/api/usuarios/me/perfil").file(perfil)
+                .param("quitarFoto", "true").header("Authorization", autora)).andExpect(status().isOk());
+        assertFalse(Files.exists(carpeta.resolve("perfiles").resolve(ficheroFoto)));
+
+        var oferta = new MockMultipartFile("datos", "", "application/json", """
+                {"idsTipoServicio":[15,16],"titulo":"Con imagen","descripcion":"Pintura","modalidad":"ONLINE"}
+                """.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String intento = "ac6ef9e4-e7a0-4b6c-a399-2aacb0cb28b3";
+        mvc.perform(multipart("/api/publicaciones").file(oferta).file(falsa)
+                .header("Authorization", autora).header("Idempotency-Key", intento))
+                .andExpect(status().isUnsupportedMediaType());
+        assertEquals(0, sql.queryForObject("select count(*) from publicaciones where titulo='Con imagen'", Integer.class));
+        var creada = mvc.perform(multipart("/api/publicaciones").file(oferta).file(imagen)
+                .header("Authorization", autora).header("Idempotency-Key", intento))
+                .andExpect(status().isCreated()).andReturn();
+        mvc.perform(multipart("/api/publicaciones").file(oferta).file(imagen)
+                .header("Authorization", autora).header("Idempotency-Key", intento))
+                .andExpect(status().isCreated()).andExpect(content().json(creada.getResponse().getContentAsString()));
+        Long id = sql.queryForObject("select id_publicacion from publicaciones where titulo='Con imagen'", Long.class);
+        String fichero = sql.queryForObject("select imagen from publicaciones where id_publicacion=?", String.class, id);
+        String ruta = "/api/publicaciones/" + id + "/imagen/" + fichero;
+        mvc.perform(get(ruta).header("Authorization", interesado))
+                .andExpect(status().isOk()).andExpect(content().bytes(imagen.getBytes()));
+        mvc.perform(multipart(HttpMethod.PUT, "/api/publicaciones/{id}", id).file(oferta)
+                .param("quitarImagen", "true").header("Authorization", interesado)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/publicaciones/{id}", id).header("Authorization", autora))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(ruta).header("Authorization", autora)).andExpect(status().isNotFound());
+        assertTrue(Files.exists(carpeta.resolve("publicaciones").resolve(fichero)));
     }
 
     private static void comprobarRegistro(MockMvc mvc, JdbcTemplate sql) throws Exception {
         String email = "registro@example.test";
-        String clave = "ñ".repeat(99) + "a";
+        String clave = "Ñ1!".concat("ñ".repeat(96)) + "a";
         String registro = """
                 {"nombre":"Mar","apellidos":"Prueba","email":"%s","contrasena":"%s"}
                 """;
         mvc.perform(post("/api/auth/register").contentType("application/json")
                 .content(registro.formatted(email, "corta")))
                 .andExpect(status().isBadRequest());
+        for (String debil : new String[] {"minuscula1!", "Mayuscula!", "Mayuscula1"}) {
+            mvc.perform(post("/api/auth/register").contentType("application/json")
+                    .content(registro.formatted(email, debil))).andExpect(status().isBadRequest());
+        }
         var registroCreado = mvc.perform(post("/api/auth/register").contentType("application/json")
                 .content(registro.formatted(email, clave)))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.token").isString())
@@ -131,8 +210,18 @@ class ApiPrivadaTests {
                 .content(login.formatted(email, clave)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.token").isString());
         mvc.perform(post("/api/auth/login").contentType("application/json")
-                .content(login.formatted(email, "ñ".repeat(99) + "b")))
+                .content(login.formatted(email, "Ñ1!".concat("ñ".repeat(96)) + "b")))
                 .andExpect(status().isConflict());
+        mvc.perform(put("/api/usuarios/me/clave").header("Authorization", "Bearer " + token)
+                .contentType("application/json").content("""
+                    {"actual":"%s","nueva":"clave-debil"}
+                    """.formatted(clave))).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/usuarios/me/clave").header("Authorization", "Bearer " + token)
+                .contentType("application/json").content("""
+                    {"actual":"%s","nueva":"Nueva!Clave1"}
+                    """.formatted(clave))).andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/login").contentType("application/json")
+                .content(login.formatted(email, "Nueva!Clave1"))).andExpect(status().isOk());
         sql.update("update usuarios set contrasena_hash = ? where email = ?",
                 new BCryptPasswordEncoder().encode("clave-existente"), "c@example.test");
         mvc.perform(post("/api/auth/login").contentType("application/json")

@@ -10,6 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.marponlac.logolling.data.model.ClaveNueva
 import com.marponlac.logolling.ui.theme.*
 
 @Composable
@@ -56,26 +59,32 @@ internal fun CampoAcceso(
 }
 
 @Composable
-internal fun Requisitos(clave: String, repetir: String? = null) {
-    fun linea(cumple: Boolean, neutro: Boolean) =
-        when {
-            neutro -> "○" to Texto
-            cumple -> "✓" to Color(0xff88cca6)
-            else -> "✗" to Color(0xffff9191)
-        }
-    val filas =
-        listOf(
-            linea(clave.length in 8..100, clave.isEmpty()) to "Entre 8 y 100 caracteres",
-            linea(clave.isNotBlank(), clave.isEmpty()) to
-                "Contiene algún carácter distinto de espacio",
-        ) +
-            if (repetir != null)
-                listOf(linea(clave == repetir, repetir.isEmpty()) to "Las contraseñas coinciden")
-            else emptyList()
-    filas.forEach { (marca, texto) ->
+internal fun Requisitos(clave: ClaveNueva) {
+    val filas = listOf(
+        clave.longitud to "Entre 8 y 100 caracteres",
+        clave.mayuscula to "Al menos una mayúscula",
+        clave.numero to "Al menos un número",
+        clave.especial to "Al menos un carácter especial",
+    )
+    filas.forEach { (cumple, texto) ->
         Text(
-            "${marca.first} $texto",
-            color = marca.second,
+            text = "${if (cumple) "✓" else "✗"} $texto",
+            modifier = Modifier.semantics {
+                stateDescription = if (cumple) "Cumplido" else "Pendiente"
+            },
+            color = if (cumple) Color(0xff88cca6) else Color(0xffff9191),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+internal fun CoincidenciaClave(clave: String, confirmacion: String) {
+    if (confirmacion.isNotEmpty()) {
+        val coincide = clave == confirmacion
+        Text(
+            if (coincide) "✓ Las contraseñas coinciden" else "✗ Las contraseñas no coinciden",
+            color = if (coincide) Color(0xff88cca6) else Color(0xffff9191),
             style = MaterialTheme.typography.bodySmall,
         )
     }

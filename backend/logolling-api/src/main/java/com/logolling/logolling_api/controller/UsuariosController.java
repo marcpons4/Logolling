@@ -7,6 +7,8 @@ import com.logolling.logolling_api.service.UsuariosService;
 import jakarta.validation.Valid;
 
 import org.springframework.http.*;
+import org.springframework.core.io.Resource;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -78,14 +80,27 @@ public class UsuariosController {
     }
 
     @GetMapping("/{id}/perfil")
-    public PerfilPublicoDTO perfil(@PathVariable Long id, Authentication auth) {
-        return service.perfil(id, ((Usuarios)auth.getPrincipal()).getIdUsuario());
+    public ResponseEntity<PerfilPublicoDTO> perfil(@PathVariable Long id, Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(service.perfil(id, ((Usuarios) auth.getPrincipal()).getIdUsuario()));
     }
 
     @PatchMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void editar(@Valid @RequestBody EditarPerfilDTO datos, Authentication auth) {
-        service.editar(((Usuarios)auth.getPrincipal()).getIdUsuario(), datos);
+        service.editar(((Usuarios)auth.getPrincipal()).getIdUsuario(), datos, null, false);
+    }
+
+    @PutMapping(path = "/me/perfil", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UsuarioDTO editarPerfil(@Valid @RequestPart EditarPerfilDTO datos,
+            @RequestPart(required = false) MultipartFile imagen,
+            @RequestParam(defaultValue = "false") boolean quitarFoto, Authentication auth) {
+        return service.editar(((Usuarios) auth.getPrincipal()).getIdUsuario(), datos, imagen, quitarFoto);
+    }
+
+    @GetMapping("/{id}/foto/{nombre}")
+    public ResponseEntity<Resource> foto(@PathVariable Long id, @PathVariable String nombre) {
+        return RespuestaImagen.descargar(service.foto(id, nombre));
     }
 
     @PutMapping("/me/clave")

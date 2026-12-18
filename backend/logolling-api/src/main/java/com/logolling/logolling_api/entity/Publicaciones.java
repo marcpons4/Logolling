@@ -3,6 +3,9 @@ package com.logolling.logolling_api.entity;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(name = "publicaciones")
@@ -25,9 +28,12 @@ public class Publicaciones {
     @JoinColumn(name = "id_usuario", nullable = false, foreignKey = @ForeignKey(name = "fk_publicacion_usuario"))
     private Usuarios usuario;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_tipo_servicio", nullable = false, foreignKey = @ForeignKey(name = "fk_publicacion_tipo"))
-    private TiposServicio tipoServicio;
+    @ManyToMany
+    @JoinTable(name = "publicaciones_tipos_servicio",
+            joinColumns = @JoinColumn(name = "id_publicacion"),
+            inverseJoinColumns = @JoinColumn(name = "id_tipo_servicio"))
+    @BatchSize(size = 32)
+    private Set<TiposServicio> tiposServicio = new HashSet<>();
 
     @Column(name = "titulo", length = 100, nullable = false)
     private String titulo;
@@ -73,12 +79,8 @@ public class Publicaciones {
         this.usuario = usuario;
     }
 
-    public TiposServicio getTipoServicio() {
-        return tipoServicio;
-    }
-
-    public void setTipoServicio(TiposServicio tipoServicio) {
-        this.tipoServicio = tipoServicio;
+    public Set<TiposServicio> getTiposServicio() {
+        return tiposServicio;
     }
 
     public String getTitulo() {

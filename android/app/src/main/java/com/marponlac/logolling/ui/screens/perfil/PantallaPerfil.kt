@@ -1,6 +1,5 @@
 package com.marponlac.logolling.ui.screens.perfil
 
-import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,7 +32,7 @@ internal fun PantallaPerfil(sesion: SesionApiLogolling, id: Long, abrir: (String
     var revision by remember { mutableIntStateOf(0) }
     val vm = viewModel(key = "perfil/$id") { PerfilViewModel(sesion.intercambio, id) }
     val estado by vm.estado.collectAsStateWithLifecycle()
-    LaunchedEffect(id, revision) { vm.cargar() }
+    AlActualizarFranja(id to revision, vm::cargar)
     estado.error?.let {
         Text(it)
         TextButton(onClick = { vm.cargar() }) { Text("Reintentar") }
@@ -43,7 +41,6 @@ internal fun PantallaPerfil(sesion: SesionApiLogolling, id: Long, abrir: (String
     key(revision) {
         estado.perfil?.let { perfil ->
             val propio = id == sesion.idUsuario
-            val contexto = LocalContext.current
             var dialogo by remember { mutableStateOf("") }
             var editar by remember { mutableStateOf(false) }
             val cambios = remember { mutableStateMapOf<Pair<Int, String>, FranjaDto>() }
@@ -81,11 +78,7 @@ internal fun PantallaPerfil(sesion: SesionApiLogolling, id: Long, abrir: (String
                         }
                     }
                     if (propio)
-                        TextButton(
-                            onClick = {
-                                Toast.makeText(contexto, "Próximamente", Toast.LENGTH_SHORT).show()
-                            }
-                        ) {
+                        TextButton(onClick = { dialogo = "perfil" }) {
                             Text("Cambiar foto")
                         }
                 }
@@ -125,6 +118,8 @@ internal fun PantallaPerfil(sesion: SesionApiLogolling, id: Long, abrir: (String
                                 onClick = {
                                     enviar {
                                         sesion.intercambio.semana(cambios.values.toList())
+                                        editar = false
+                                        cambios.clear()
                                         revision++
                                     }
                                 },
@@ -147,20 +142,11 @@ internal fun PantallaPerfil(sesion: SesionApiLogolling, id: Long, abrir: (String
                 }
                 items(perfil.publicaciones) { dto ->
                     val p = dto.aModelo()
-                    val ahora = java.time.ZonedDateTime.now(java.time.ZoneId.of("Europe/Madrid"))
-                    val disponible =
-                        perfil.calendario
-                            .find {
-                                it.diaSemana == ahora.dayOfWeek.value &&
-                                    it.hora.take(2).toIntOrNull() == ahora.hour
-                            }
-                            ?.estado
-                            ?: com.marponlac.logolling.data.model.EstadoDisponibilidad.NO_DISPONIBLE
                     Column(Modifier.clickable { abrir("detalle/${p.id}") }) {
                         TarjetaServicio(
                             p.titulo,
                             p.fotoAutor,
-                            disponible,
+                            perfil.disponibilidadActual?.estado,
                             nombre = p.nombreAutor.orEmpty(),
                             accion = {
                                 if (propio)
@@ -170,13 +156,13 @@ internal fun PantallaPerfil(sesion: SesionApiLogolling, id: Long, abrir: (String
                             },
                         ) {
                             Text(p.descripcion, maxLines = 2)
-                            Text(p.tipoServicio.nombre)
+                            CategoriasPublicacion(p)
                         }
                         p.imagen
                             ?.takeIf { it.isNotBlank() }
                             ?.let {
-                                coil3.compose.AsyncImage(
-                                    urlFotoPerfil(it),
+                                ImagenRemota(
+                                    it,
                                     p.titulo,
                                     Modifier.fillMaxWidth().height(150.dp),
                                 )

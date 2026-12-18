@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.marponlac.logolling.ui.theme.*
+import com.marponlac.logolling.data.model.ClaveNueva
 
 @Composable
 fun Registro(
@@ -37,6 +38,7 @@ fun Registro(
     var email by rememberSaveable { mutableStateOf("") }
     var contraseña by androidx.compose.runtime.remember { mutableStateOf("") }
     var confirmarContraseña by androidx.compose.runtime.remember { mutableStateOf("") }
+    val requisitos = ClaveNueva(contraseña)
     Column(
         modifier
             .fillMaxSize()
@@ -53,6 +55,7 @@ fun Registro(
         CampoAcceso("Apellidos", apellidos, { apellidos = it })
         CampoAcceso("Email", email, { email = it }, KeyboardType.Email)
         CampoAcceso("Contraseña", contraseña, { contraseña = it }, KeyboardType.Password)
+        Requisitos(requisitos)
         CampoAcceso(
             "Confirmar contraseña",
             confirmarContraseña,
@@ -60,7 +63,7 @@ fun Registro(
             KeyboardType.Password,
             error = confirmarContraseña.isNotEmpty() && confirmarContraseña != contraseña,
         )
-        Requisitos(contraseña, confirmarContraseña)
+        CoincidenciaClave(contraseña, confirmarContraseña)
         Row() {
             TextButton(
                 enabled = !cargando,
@@ -79,8 +82,7 @@ fun Registro(
                         apellidos.trim().length in 1..100 &&
                         android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() &&
                         email.trim().length <= 254 &&
-                        contraseña.isNotBlank() &&
-                        contraseña.length in 8..100 &&
+                        requisitos.valida &&
                         contraseña == confirmarContraseña,
                 onClick = { registrar(nombre.trim(), apellidos.trim(), email.trim(), contraseña) },
                 colors =

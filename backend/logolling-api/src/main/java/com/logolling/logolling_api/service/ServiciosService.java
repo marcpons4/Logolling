@@ -52,8 +52,10 @@ public class ServiciosService {
             Valoraciones valoracion = s.getValoracion();
             return new HistorialDTO(s.getIdServicio(), p.getIdPublicacion(), solicitante.getIdUsuario(),
                     propietario.getIdUsuario(), prestado, p.getTitulo(), p.getDescripcion(),
-                    p.getTipoServicio().getNombre(), s.getFechaServicio(), otro.getNombre(), otro.getApellidos(),
-                    otro.getFotoPerfil(), valoracion == null ? null : valoracion.getPuntuacion());
+                    p.getTiposServicio().stream().map(TiposServicio::getNombre).sorted()
+                            .collect(java.util.stream.Collectors.joining(" · ")),
+                    s.getFechaServicio(), otro.getNombre(), otro.getApellidos(),
+                    ReferenciaImagen.perfil(otro.getIdUsuario(), otro.getFotoPerfil()), valoracion == null ? null : valoracion.getPuntuacion());
         }).toList();
     }
 

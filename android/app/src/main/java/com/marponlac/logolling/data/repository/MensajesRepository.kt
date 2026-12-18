@@ -5,9 +5,7 @@ import com.marponlac.logolling.data.model.ImagenSeleccionada
 import com.marponlac.logolling.data.model.Mensaje
 import com.marponlac.logolling.data.remote.api.MensajesApi
 import com.marponlac.logolling.data.remote.dto.CrearMensajeDto
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
+import com.marponlac.logolling.data.remote.parteMultipart
 
 /** Adapta los contratos de Spring a la bandeja y al chat de la sesión actual. */
 class MensajesRepository(private val api: MensajesApi, private val idUsuario: Long) {
@@ -27,15 +25,8 @@ class MensajesRepository(private val api: MensajesApi, private val idUsuario: Lo
         return api.enviar(CrearMensajeDto(chat, idUsuario, texto.trim())).aModelo(chat, idUsuario)
     }
 
-    suspend fun enviarImagen(chat: Long, imagen: ImagenSeleccionada): Mensaje {
-        require(imagen.bytes.size in 1..ImagenSeleccionada.MAX_BYTES)
-        require(imagen.tipo == "image/jpeg" || imagen.tipo == "image/png")
-        val nombre = if (imagen.tipo == "image/png") "imagen.png" else "imagen.jpg"
-        // El servidor recibe los bytes, nunca la URI content:// del selector de Android.
-        val cuerpo = imagen.bytes.toRequestBody(imagen.tipo.toMediaType())
-        val parte = MultipartBody.Part.createFormData("imagen", nombre, cuerpo)
-        return api.enviarImagen(chat, parte).aModelo(chat, idUsuario)
-    }
+    suspend fun enviarImagen(chat: Long, imagen: ImagenSeleccionada): Mensaje =
+        api.enviarImagen(chat, imagen.parteMultipart()).aModelo(chat, idUsuario)
 
     companion object {
         const val TAMANO_PAGINA = 50

@@ -7,6 +7,8 @@ import com.logolling.logolling_api.service.*;
 import jakarta.validation.Valid;
 
 import org.springframework.http.*;
+import org.springframework.core.io.Resource;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -40,14 +42,18 @@ public class PublicacionesController {
     // Android siempre envía página. La consulta autenticada sin parámetros conserva el array de main.
     @GetMapping
     public ResponseEntity<?> listar(@RequestParam(required = false) String texto,
-                                    @RequestParam(required = false) Integer categoria,
+                                    @RequestParam(required = false) List<Integer> categoria,
+                                    @RequestParam(required = false) Long semilla,
                                     @RequestParam(required = false) Integer pagina,
                                     @RequestParam(required = false) Integer limite,
                                     Authentication authentication) {
-        if (authentication != null && texto == null && categoria == null && pagina == null && limite == null) {
+        if (authentication != null && texto == null && categoria == null && pagina == null && limite == null && semilla == null) {
             return ResponseEntity.ok(service.listarVisibles(obtenerUsuario(authentication).getIdUsuario(), esAdmin(authentication)));
         }
-        return ResponseEntity.ok(catalogo.buscar(texto, categoria, pagina == null ? 0 : pagina, limite == null ? 20 : limite));
+        Long usuario = authentication == null ? null : obtenerUsuario(authentication).getIdUsuario();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(catalogo.buscar(texto, categoria == null ? List.of() : categoria, usuario,
+                        semilla == null ? 0 : semilla, pagina == null ? 0 : pagina, limite == null ? 20 : limite));
     }
 
     @GetMapping("/{id}")
@@ -56,8 +62,8 @@ public class PublicacionesController {
     }
 
     @GetMapping("/{id}/disponibilidad")
-    public FranjaActual disponibilidad(@PathVariable long id) {
-        return disponibilidad.actualDePublicacion(id);
+    public ResponseEntity<FranjaActual> disponibilidad(@PathVariable long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(disponibilidad.actualDePublicacion(id));
     }
 
     @GetMapping("/usuario/{idUsuario}")
@@ -68,7 +74,7 @@ public class PublicacionesController {
         return service.listarPorUsuario(idUsuario);
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PublicacionDTO> crear(
             @Valid @RequestBody CrearPublicacionDTO d,
             Authentication authentication) {
@@ -76,10 +82,19 @@ public class PublicacionesController {
         Usuarios usuario = obtenerUsuario(authentication);
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.crear(d, usuario.getIdUsuario()));
+                .body(service.crear(d, usuario.getIdUsuario(), null, null));
     }
 
-    @PutMapping("/{id}")
+    // Los datos y la imagen se confirman juntos: una subida fallida no crea una publicación.
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<PublicacionDTO> crearConImagen(@Valid @RequestPart CrearPublicacionDTO datos,
+            @RequestPart(required = false) MultipartFile imagen,
+            @RequestHeader(name = "Idempotency-Key", required = false) UUID intento, Authentication auth) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.crear(datos, obtenerUsuario(auth).getIdUsuario(), imagen, intento));
+    }
+
+    @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public PublicacionDTO actualizar(
             @PathVariable Long id,
             @Valid @RequestBody CrearPublicacionDTO d,
@@ -91,8 +106,20 @@ public class PublicacionesController {
                 id,
                 d,
                 usuario.getIdUsuario(),
-                esAdmin(authentication)
+                esAdmin(authentication), null, false
         );
+    }
+
+    @PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PublicacionDTO actualizarConImagen(@PathVariable Long id, @Valid @RequestPart CrearPublicacionDTO datos,
+            @RequestPart(required = false) MultipartFile imagen,
+            @RequestParam(defaultValue = "false") boolean quitarImagen, Authentication auth) {
+        return service.actualizar(id, datos, obtenerUsuario(auth).getIdUsuario(), esAdmin(auth), imagen, quitarImagen);
+    }
+
+    @GetMapping("/{id}/imagen/{nombre}")
+    public ResponseEntity<Resource> imagen(@PathVariable Long id, @PathVariable String nombre, Authentication auth) {
+        return RespuestaImagen.descargar(service.imagen(id, obtenerUsuario(auth).getIdUsuario(), nombre));
     }
 
     @DeleteMapping("/{id}")

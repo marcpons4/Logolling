@@ -65,7 +65,6 @@ fun Login(
 
             CampoAcceso("Email", email, { email = it }, KeyboardType.Email)
             CampoAcceso("Contraseña", contrasenya, { contrasenya = it }, KeyboardType.Password)
-            Requisitos(contrasenya)
             Spacer(modifier = Modifier.height(20.dp))
 
             Row(

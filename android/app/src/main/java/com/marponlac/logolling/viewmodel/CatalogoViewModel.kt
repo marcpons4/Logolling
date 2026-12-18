@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 /** Estado que observan las pantallas del catálogo al recomponerse. */
 data class EstadoCatalogo(
@@ -29,7 +30,7 @@ data class EstadoCatalogo(
     val publicaciones: List<Publicacion> = emptyList(),
     val favoritos: Map<Long, Publicacion> = emptyMap(),
     val textoBusqueda: String = "",
-    val categoriaSeleccionada: Int? = null,
+    val categoriasBuscar: Set<Int> = emptySet(),
     val cargando: Boolean = true,
     val cargandoCategorias: Boolean = false,
     val cargandoSiguiente: Boolean = false,
@@ -60,6 +61,7 @@ class CatalogoViewModel(
     private var peticionCategorias: Job? = null
     private var peticionPublicaciones: Job? = null
 
+    private var semilla = 0L
     private val cargasHorario = mutableMapOf<Long, Job>()
 
     private val colaFavoritos = Mutex()
@@ -177,13 +179,17 @@ class CatalogoViewModel(
         cargarPagina(0, esperaMs = 300)
     }
 
-    fun seleccionarCategoria(categoria: Int?) {
-        if (estado.value.categoriaSeleccionada == categoria) return
-
+    fun alternarCategoriaBuscar(id: Int) {
         estadoMutable.update {
-            it.copy(categoriaSeleccionada = categoria)
+            val seleccion = it.categoriasBuscar
+            it.copy(categoriasBuscar = if (id in seleccion) seleccion - id else seleccion + id)
         }
+        cargarPagina(0)
+    }
 
+    fun limpiarCategoriasBuscar() {
+        if (estado.value.categoriasBuscar.isEmpty()) return
+        estadoMutable.update { it.copy(categoriasBuscar = emptySet()) }
         cargarPagina(0)
     }
 
@@ -214,14 +220,36 @@ class CatalogoViewModel(
 
     fun restablecerFiltros() {
         estadoMutable.update {
-            it.copy(textoBusqueda = "", categoriaSeleccionada = null, ubicacion = "", disponibilidad = null)
+            it.copy(textoBusqueda = "", categoriasBuscar = emptySet(), ubicacion = "", disponibilidad = null)
         }
         cargarPagina(0)
     }
 
     fun recargar() {
+        // La semilla cambia al abrir la sesión o al pulsar Actualizar.
+        val nueva = Random.nextLong(1, 2147483646L)
+        semilla = if (nueva == semilla) nueva + 1 else nueva
         cargarCategorias()
         cargarPagina(0)
+    }
+
+    fun publicacionesModificadas() = cargarPagina(0)
+
+    fun actualizarDisponibilidad() {
+        val actual = estado.value
+        if (actual.enBuscar && actual.disponibilidad != null) {
+            cargarPagina(0)
+        } else {
+            actualizarBanderines(actual.publicaciones.map(Publicacion::id).toSet())
+        }
+    }
+
+    fun actualizarDisponibilidadFavoritos() = actualizarBanderines(estado.value.favoritos.keys)
+
+    private fun actualizarBanderines(ids: Set<Long>) {
+        ids.forEach { cargasHorario.remove(it)?.cancel() }
+        estadoMutable.update { it.copy(disponibilidades = it.disponibilidades - ids) }
+        ids.forEach(::cargarDisponibilidad)
     }
 
     fun cargarSiguientePagina() {
@@ -242,12 +270,8 @@ class CatalogoViewModel(
         peticionPublicaciones?.cancel()
 
         val filtros = estado.value
+        val semillaDeCarga = semilla
         val primeraPagina = pagina == 0
-        if (primeraPagina) {
-            cargasHorario.values.forEach { it.cancel() }
-            cargasHorario.clear()
-        }
-
         estadoMutable.update {
             if (primeraPagina) {
                 it.copy(
@@ -270,19 +294,22 @@ class CatalogoViewModel(
             try {
                 delay(esperaMs)
 
-                val seleccion = if (filtros.enBuscar) setOfNotNull(filtros.categoriaSeleccionada)
+                val seleccion = if (filtros.enBuscar) filtros.categoriasBuscar
                     else filtros.categoriasInicio
                 val disponibilidad = filtros.disponibilidad.takeIf { filtros.enBuscar }
                 val (resultado, horarios) = repositorio.buscarPagina(
                     filtros.textoBusqueda.trim().ifEmpty { null }, seleccion,
-                    if (filtros.enBuscar) filtros.ubicacion.trim() else "", disponibilidad, pagina
+                    if (filtros.enBuscar) filtros.ubicacion.trim() else "",
+                    disponibilidad, pagina, semillaDeCarga
                 )
                 // Una consulta cancelada no puede publicar resultados ni errores en la pantalla.
                 ensureActive()
 
+                val ids = resultado.elementos.map(Publicacion::id).toSet()
+                if (disponibilidad != null) ids.forEach { cargasHorario.remove(it)?.cancel() }
                 estadoMutable.update {
                     it.copy(
-                        disponibilidades = it.disponibilidades + horarios,
+                        disponibilidades = (it.disponibilidades - ids) + horarios,
                         publicaciones = (
                                 it.publicaciones + resultado.elementos
                                 ).distinctBy(Publicacion::id),
@@ -293,11 +320,8 @@ class CatalogoViewModel(
                     )
                 }
 
-                // Con el filtro activo ya tenemos los horarios necesarios para las banderas.
-
-                resultado.elementos.forEach { publicacion ->
-                    if (disponibilidad == null) cargarDisponibilidad(publicacion.id)
-                }
+                // Con el filtro de disponibilidad ya tenemos los horarios para los banderines.
+                if (disponibilidad == null) ids.forEach(::cargarDisponibilidad)
 
             } catch (error: ErrorCatalogo) {
                 ensureActive()

@@ -35,6 +35,8 @@ class LogollingApiApplicationTests {
                 "--spring.datasource.username=" + MYSQL.getUsername(),
                 "--spring.datasource.password=" + MYSQL.getPassword(),
                 "--logolling.imagenes.directorio=" + carpeta,
+                "--logolling.imagenes.perfiles=" + carpeta.resolve("perfiles"),
+                "--logolling.imagenes.publicaciones=" + carpeta.resolve("publicaciones"),
                 "--jwt.secret=" + ApiPrivadaTests.claveTemporal(),
                 "--server.address=127.0.0.1",
                 "--server.port=0")) {
@@ -53,12 +55,13 @@ class LogollingApiApplicationTests {
                 """);
         sql.update("insert into tipos_servicio (nombre, icono) values ('Tecnología','tecnologia'), ('Deporte','deporte')");
         sql.update("""
-                insert into publicaciones (id_usuario,id_tipo_servicio,titulo,descripcion,modalidad,estado) values
-                (1,1,'Java básico','Clases', 'ONLINE','ACTIVA'),
-                (1,1,'Programar','JAVA avanzado', 'ONLINE','ACTIVA'),
-                (1,1,'Java oculto','Clases', 'ONLINE','PAUSADA'),
-                (1,2,'Java en deporte','Otra categoría', 'ONLINE','ACTIVA')
+                insert into publicaciones (id_usuario,titulo,descripcion,modalidad,estado) values
+                (1,'Java básico','Clases', 'ONLINE','ACTIVA'),
+                (1,'Programar','JAVA avanzado', 'ONLINE','ACTIVA'),
+                (1,'Java oculto','Clases', 'ONLINE','PAUSADA'),
+                (1,'Java en deporte','Otra categoría', 'ONLINE','ACTIVA')
                 """);
+        sql.update("insert into publicaciones_tipos_servicio (id_publicacion,id_tipo_servicio) values (1,1),(2,1),(3,1),(4,2)");
         var mvc = MockMvcBuilders.webAppContextSetup(web).build();
         mvc.perform(get("/api/tipos-servicio")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].nombre").value("Deporte"));

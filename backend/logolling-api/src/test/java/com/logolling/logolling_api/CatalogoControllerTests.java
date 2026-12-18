@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.*;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -35,7 +36,7 @@ class CatalogoControllerTests {
         when(publicacion.getIdPublicacion()).thenReturn(8_000_000_000L);
         when(publicacion.getUsuario()).thenReturn(mock(Usuarios.class));
         when(publicacion.getUsuario().getIdUsuario()).thenReturn(2L);
-        when(publicacion.getTipoServicio()).thenReturn(tipo);
+        when(publicacion.getTiposServicio()).thenReturn(Set.of(tipo));
         when(publicacion.getTitulo()).thenReturn("Clases de Java");
         when(publicacion.getDescripcion()).thenReturn("Programación");
         when(publicacion.getModalidad()).thenReturn(Publicaciones.Modalidad.ONLINE);
@@ -59,14 +60,14 @@ class CatalogoControllerTests {
     @Test
     void combinaBusquedaLiteralCategoriaYPagina() throws Exception {
         var solicitud = PageRequest.of(1, 2);
-        when(publicaciones.buscar(Publicaciones.Estado.ACTIVA, 3, "%Java!_%", solicitud))
+        when(publicaciones.buscar(Publicaciones.Estado.ACTIVA, null, false, List.of(3, 5), "%Java!_%", 17L, solicitud))
                 .thenReturn(new SliceImpl<>(List.of(publicacion), solicitud, true));
-        mvc.perform(get("/api/publicaciones").param("texto", " Java_ ").param("categoria", "3")
+        mvc.perform(get("/api/publicaciones").param("texto", " Java_ ").param("categoria", "3", "5").param("semilla", "17")
                         .param("pagina", "1").param("limite", "2"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.haySiguiente").value(true))
                 .andExpect(jsonPath("$.pagina").value(1))
                 .andExpect(jsonPath("$.elementos[0].id").value(8_000_000_000L))
-                .andExpect(jsonPath("$.elementos[0].tipoServicio.icono").value("tecnologia"))
+                .andExpect(jsonPath("$.elementos[0].tiposServicio[0].icono").value("tecnologia"))
                 .andExpect(jsonPath("$.elementos[0].estado").value("ACTIVA"))
                 .andExpect(jsonPath("$.elementos[0].contrasenaHash").doesNotExist());
     }

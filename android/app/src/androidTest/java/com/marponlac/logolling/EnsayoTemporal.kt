@@ -16,14 +16,17 @@ class EnsayoTemporal {
     @Test fun abrirServicioYCompletarDesdeChat() {
         check(BuildConfig.API_URL=="http://127.0.0.1:18571/")
         fun cuenta(nombre:String)= runBlocking {
-            val clave=java.util.UUID.randomUUID().toString()
+            val clave="Aa1!" + java.util.UUID.randomUUID().toString()
             RetrofitClient.auth.registro(RegistroDto(nombre,"Ensayo",nombre+"@example.test",clave)).token
         }
         val propietaria=cuenta("Propietaria")
         val cliente=cuenta("Usuario")
         val autor=runBlocking { SesionLogolling.verificar(propietaria,BuildConfig.API_URL) }
         runBlocking {
-            autor.intercambio.guardar(null,Oferta("Guitarra ensayo","Intercambio en el barrio",1,Modalidad.PRESENCIAL,"Madrid",null))
+            autor.intercambio.guardar(
+                null,
+                Oferta("Guitarra ensayo", "Intercambio en el barrio", listOf(1), Modalidad.PRESENCIAL, "Madrid")
+            )
             SesionLogolling.conectar(cliente)
         }
         compose.setContent {LogollingTheme {LogollingConSesion()}}

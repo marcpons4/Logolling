@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.marponlac.logolling.R
 import com.marponlac.logolling.data.model.Publicacion
+import com.marponlac.logolling.ui.components.AlActualizarFranja
 import com.marponlac.logolling.ui.components.Mytarjetapubli
 import com.marponlac.logolling.viewmodel.CatalogoViewModel
 import com.marponlac.logolling.viewmodel.EstadoCatalogo
@@ -56,6 +57,7 @@ internal fun ListaCatalogo(
     margen: PaddingValues,
     abrirDetalle: ((Long) -> Unit)? = null,
 ) {
+    AlActualizarFranja(vm, vm::actualizarDisponibilidad)
     ListaPublicaciones(
         estado,
         estado.publicaciones,

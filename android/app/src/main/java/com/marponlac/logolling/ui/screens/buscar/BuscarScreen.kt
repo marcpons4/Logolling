@@ -2,6 +2,7 @@ package com.marponlac.logolling.ui.screens.buscar
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -34,9 +35,14 @@ fun BuscarScreen(
     volver: () -> Unit,
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
-    val categoria = estado.categorias.firstOrNull { it.id == estado.categoriaSeleccionada }
+    val seleccionadas = estado.categorias.filter { it.id in estado.categoriasBuscar }
+    val etiqueta = when (seleccionadas.size) {
+        0 -> "Categoría"
+        1 -> seleccionadas.single().nombre
+        else -> "${seleccionadas.size} categorías"
+    }
     Column(Modifier.fillMaxSize()) {
-        CabeceraCatalogo(volver)
+        CabeceraCatalogo(volver) { TextButton(onClick = vm::recargar) { Text("Actualizar") } }
         Buscador(estado.textoBusqueda, vm::buscarPublicaciones, Modifier.padding(16.dp, 8.dp))
         FlowRow(
             Modifier.padding(horizontal = 16.dp),
@@ -44,28 +50,32 @@ fun BuscarScreen(
         ) {
             Box {
                 FilterChip(
-                    selected = categoria != null,
+                    selected = seleccionadas.isNotEmpty(),
                     onClick = { menuAbierto = true },
-                    label = { Text(categoria?.nombre ?: "Categoría") },
+                    label = { Text(etiqueta) },
                     trailingIcon = { Icon(painterResource(R.drawable.ic_desplegar), null) },
                 )
                 DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
                     DropdownMenuItem(
                         text = { Text("Todas") },
                         onClick = {
-                            vm.seleccionarCategoria(null)
+                            vm.limpiarCategoriasBuscar()
                             menuAbierto = false
                         },
                     )
                     estado.categorias.forEach { opcion ->
                         DropdownMenuItem(
                             text = { Text(opcion.nombre) },
-                            onClick = {
-                                vm.seleccionarCategoria(opcion.id)
-                                menuAbierto = false
+                            leadingIcon = {
+                                Checkbox(opcion.id in estado.categoriasBuscar, onCheckedChange = null)
                             },
+                            onClick = { vm.alternarCategoriaBuscar(opcion.id) },
                         )
                     }
+                    DropdownMenuItem(
+                        text = { Text("Listo") },
+                        onClick = { menuAbierto = false },
+                    )
                 }
             }
             var horariosAbiertos by remember { mutableStateOf(false) }

@@ -7,7 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.marponlac.logolling.data.model.Publicacion
 import com.marponlac.logolling.data.remote.*
 import com.marponlac.logolling.ui.components.*
@@ -43,14 +42,12 @@ internal fun Detalle(
             }
             Text(perfil.nota())
             Text(p.titulo, style = MaterialTheme.typography.headlineMedium)
-            Text(
-                listOfNotNull(p.tipoServicio.nombre, p.modalidad.name, p.ubicacion)
-                    .joinToString(" · ")
-            )
+            Text(p.tiposServicio.joinToString(" · ") { it.nombre })
+            Text(listOfNotNull(p.modalidad.name, p.ubicacion).joinToString(" · "))
             p.imagen
                 ?.takeIf { it.isNotBlank() }
                 ?.let {
-                    AsyncImage(urlFotoPerfil(it), p.titulo, Modifier.fillMaxWidth().height(180.dp))
+                    ImagenRemota(it, p.titulo, Modifier.fillMaxWidth().height(180.dp))
                 }
             Text("Descripción")
             Text(p.descripcion)

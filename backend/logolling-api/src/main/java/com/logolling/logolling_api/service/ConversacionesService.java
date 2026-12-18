@@ -26,17 +26,17 @@ public class ConversacionesService {
 
     /** Incluye tanto las consultas propias como las recibidas por las publicaciones del usuario. */
     public List<ConversacionDTO> bandeja(Long usuario) {
-        return repo.bandeja(usuario, false, null);
+        return repo.bandeja(usuario, false, null).stream().map(ConversacionDTO::conRutaFoto).toList();
     }
 
     public List<ConversacionDTO> listarInteresado(Long id, Long usuario) {
         comprobarInteresado(id, usuario);
-        return repo.bandeja(usuario, true, null);
+        return repo.bandeja(usuario, true, null).stream().map(ConversacionDTO::conRutaFoto).toList();
     }
 
     public ConversacionDTO obtener(Long id, Long usuario) {
         var resultado = repo.bandeja(usuario, false, id);
-        if (!resultado.isEmpty()) return resultado.getFirst();
+        if (!resultado.isEmpty()) return resultado.getFirst().conRutaFoto();
         if (repo.existsById(id)) throw new AccessDeniedException("No participas en esta conversación");
         throw new RecursoNoEncontradoException("Conversación no encontrada");
     }

@@ -29,6 +29,12 @@ public class ManejadorErrores {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorDto(403, "Acceso denegado"));
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorDto> imagenDemasiadoGrande() {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .body(new ErrorDto(413, "La imagen supera los 5 MiB"));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorDto> errorInesperado(Exception error) {
         if (error instanceof ErrorResponse respuesta && respuesta.getStatusCode().is4xxClientError()) {

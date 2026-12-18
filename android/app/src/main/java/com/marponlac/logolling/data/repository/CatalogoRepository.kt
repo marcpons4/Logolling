@@ -29,8 +29,10 @@ class CatalogoRepository(private val api: CatalogoApi) {
         api.obtenerCategorias().contenido().map { requerido(it).aModelo() }
     }
 
-    suspend fun obtenerPublicaciones(texto: String?, categoria: Int?, pagina: Int, limite: Int) = solicitar {
-        val respuesta = api.obtenerPublicaciones(texto, categoria, pagina, limite).contenido().aModelo()
+    suspend fun obtenerPublicaciones(
+        texto: String?, categorias: List<Int>, pagina: Int, limite: Int, semilla: Long? = null,
+    ) = solicitar {
+        val respuesta = api.obtenerPublicaciones(texto, categorias, pagina, limite, semilla).contenido().aModelo()
         if (respuesta.pagina != pagina || respuesta.elementos.size > limite ||
             (respuesta.haySiguiente && respuesta.elementos.isEmpty())) {
             throw JsonParseException("Paginación inconsistente en la respuesta")
@@ -41,15 +43,14 @@ class CatalogoRepository(private val api: CatalogoApi) {
     /** Continúa por las páginas reales del servidor hasta encontrar coincidencias o llegar al final. */
     internal suspend fun buscarPagina(
         texto: String?, categorias: Set<Int>, ubicacion: String,
-        disponibilidad: EstadoDisponibilidad?, desde: Int
+        disponibilidad: EstadoDisponibilidad?, desde: Int, semilla: Long
     ): ResultadoCatalogo {
         var indice = desde
         do {
-            val lote = obtenerPublicaciones(texto, categorias.singleOrNull(), indice, limite = 20)
+            val lote = obtenerPublicaciones(texto, categorias.sorted(), indice, limite = 20, semilla = semilla)
             val horarios = mutableMapOf<Long, Disponibilidad>()
             val coincidencias = lote.elementos.filter { publicacion ->
-                (categorias.isEmpty() || publicacion.tipoServicio.id in categorias) &&
-                    publicacion.ubicacion.orEmpty().contains(ubicacion, ignoreCase = true)
+                publicacion.ubicacion.orEmpty().contains(ubicacion, ignoreCase = true)
             }.filter { publicacion ->
                 if (disponibilidad == null) return@filter true
                 // Este endpoint consulta la franja semanal actual del propietario.

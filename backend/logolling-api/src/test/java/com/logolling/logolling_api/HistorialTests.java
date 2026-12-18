@@ -33,12 +33,14 @@ class HistorialTests {
     private final Servicios servicio = new Servicios();
     private final CrearValoracionDTO solicitud = new CrearValoracionDTO(ID, (byte) 4, null);
 
+    private static final String FOTO = "48c55c1a-5f8c-42d7-ae0c-86eae06d129d.png";
+
     private Usuarios usuario(long id, String nombre, String apellidos) {
         Usuarios u = new Usuarios();
         ReflectionTestUtils.setField(u, "idUsuario", id);
         u.setNombre(nombre);
         u.setApellidos(apellidos);
-        u.setFotoPerfil("/fotos/" + id);
+        u.setFotoPerfil(FOTO);
         return u;
     }
 
@@ -46,7 +48,7 @@ class HistorialTests {
     void prepararServicio() {
         Publicaciones oferta = new Publicaciones();
         oferta.setUsuario(usuario(PROPIETARIO, "Ana", "García Ruiz"));
-        oferta.setTipoServicio(new TiposServicio("Educación", "educacion"));
+        oferta.getTiposServicio().add(new TiposServicio("Educación", "educacion"));
         oferta.setTitulo("Clases de francés");
         oferta.setEstado(Publicaciones.Estado.FINALIZADA);
         ReflectionTestUtils.setField(servicio, "idServicio", ID);
@@ -69,11 +71,11 @@ class HistorialTests {
         assertTrue(prestado.prestado());
         assertEquals("Luis", prestado.nombre());
         assertEquals("Pérez León", prestado.apellidos());
-        assertEquals("/fotos/" + SOLICITANTE, prestado.fotoPerfil());
+        assertEquals("api/usuarios/" + SOLICITANTE + "/foto/" + FOTO, prestado.fotoPerfil());
         assertFalse(utilizado.prestado());
         assertEquals("Ana", utilizado.nombre());
         assertEquals("García Ruiz", utilizado.apellidos());
-        assertEquals("/fotos/" + PROPIETARIO, utilizado.fotoPerfil());
+        assertEquals("api/usuarios/" + PROPIETARIO + "/foto/" + FOTO, utilizado.fotoPerfil());
         assertEquals(ID, utilizado.idServicio());
         assertEquals("Educación", utilizado.categoria());
         assertEquals((byte) 4, prestado.puntuacion());

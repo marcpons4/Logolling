@@ -27,10 +27,12 @@ data class PublicacionDto(
     val ubicacion: String?,
     val estado: EstadoPublicacion?,
     val nombreAutor: String? = null,
-    val fotoAutor: String? = null
+    val fotoAutor: String? = null,
+    val tiposServicio: List<TipoServicioDto?>? = null
 ) {
     fun aModelo() = Publicacion(
-        requerido(id), requerido(idUsuario), requerido(tipoServicio).aModelo(),
+        requerido(id), requerido(idUsuario),
+        (tiposServicio ?: listOf(requerido(tipoServicio))).map { requerido(it).aModelo() },
         requerido(titulo), requerido(descripcion), imagen, requerido(modalidad), ubicacion, requerido(estado),
         nombreAutor, fotoAutor
     )

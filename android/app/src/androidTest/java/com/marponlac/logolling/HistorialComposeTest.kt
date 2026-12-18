@@ -36,7 +36,12 @@ class HistorialComposeTest {
         compose.onNodeWithText("Utilizados").performClick()
         compose.onNodeWithText("Iván Pérez").assertIsDisplayed()
         compose.onAllNodesWithContentDescription("Valorar con", substring = true).assertCountEquals(5)
+        compose.onNodeWithContentDescription("Valorar con 4 de 5").performClick()
+        compose.onNodeWithText("¿Confirmas tu valoración de 4 estrellas?").assertIsDisplayed()
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.runOnIdle { assertEquals(0, api.intentos) }
         compose.onNodeWithContentDescription("Valorar con 5 de 5").performClick()
+        compose.onNodeWithText("Confirmar").performClick()
         esperar("No se pudo guardar la valoración")
         compose.onNodeWithText("Reintentar").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Valoración de 5 sobre 5").assertHasNoClickAction()
@@ -49,6 +54,7 @@ class HistorialComposeTest {
 
     private class ApiHistorial : HistorialApi {
         private var falla = true
+        var intentos = 0
         var guardada: CrearValoracionDto? = null
         override suspend fun historial() = listOf(
             HistorialDto(7L, true, "Inglés", "Conversación en inglés", "Idiomas", null,
@@ -58,6 +64,7 @@ class HistorialComposeTest {
         )
 
         override suspend fun valorar(datos: CrearValoracionDto): ValoracionDto {
+            intentos++
             if (falla) {
                 falla = false
                 throw IOException()

@@ -1,6 +1,8 @@
 package com.marponlac.logolling.ui.navigation
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import com.marponlac.logolling.ui.components.LocalImagenesSesion
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -21,12 +23,19 @@ fun LogollingConSesion() {
     }
     key(cuenta) {
         val propietario = rememberViewModelStoreOwner()
-        CompositionLocalProvider(LocalViewModelStoreOwner provides propietario) {
+        val contexto = LocalContext.current
+        val imagenes = remember(cuenta, contexto) { cuenta.imagenes(contexto) }
+        DisposableEffect(imagenes) { onDispose { imagenes.shutdown() } }
+        CompositionLocalProvider(
+            LocalViewModelStoreOwner provides propietario,
+            LocalImagenesSesion provides imagenes,
+        ) {
             val catalogo = viewModel {
                 val repositorio = CatalogoRepository(cuenta.catalogo)
                 CatalogoViewModel(repositorio, FavoritosRepository(cuenta, repositorio))
             }
-            NavegacionLogolling(catalogo, fotoUsuario = cuenta.fotoPerfil, sesion = cuenta)
+            val foto by cuenta.fotoPerfil.collectAsStateWithLifecycle()
+            NavegacionLogolling(catalogo, fotoUsuario = foto, sesion = cuenta)
         }
     }
 }

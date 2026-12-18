@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 
 import static com.logolling.logolling_api.entity.Publicaciones.Estado.ACTIVA;
 
@@ -20,12 +22,16 @@ public class CatalogoService {
         this.publicaciones = publicaciones;
     }
 
-    public PaginaDto<FichaCatalogo> buscar(String texto, Integer categoria, int pagina, int limite) {
-        if (categoria != null) {
-            ValidacionCatalogo.id(categoria, "La categoría");
+    public PaginaDto<FichaCatalogo> buscar(String texto, List<Integer> categorias, Long usuario,
+                                          long semilla, int pagina, int limite) {
+        categorias.forEach(id -> ValidacionCatalogo.id(id == null ? 0 : id, "La categoría"));
+        if (semilla < 0 || semilla >= 2147483647L) {
+            throw new ErrorApi(HttpStatus.BAD_REQUEST, "Semilla fuera del intervalo permitido");
         }
         var solicitud = ValidacionCatalogo.pagina(pagina, limite);
-        var resultado = publicaciones.buscar(ACTIVA, categoria, patronDeBusqueda(texto), solicitud);
+        // Con la misma semilla cada página usa el mismo orden y el ID deshace los empates.
+        var resultado = publicaciones.buscar(ACTIVA, usuario, categorias.isEmpty(),
+                categorias.isEmpty() ? List.of(0) : categorias, patronDeBusqueda(texto), semilla, solicitud);
         return new PaginaDto<>(resultado.map(FichaCatalogo::desde).getContent(), pagina, resultado.hasNext());
     }
 

@@ -12,10 +12,22 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Usa el secreto JWT del equipo en .env}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
       CHAT_IMAGES_DIR: /app/datos/chat
+      PROFILE_IMAGES_DIR: /app/datos/perfiles
+      PUBLICATION_IMAGES_DIR: /app/datos/publicaciones
     volumes:
       - type: bind
         source: ${CHAT_IMAGES_HOST:?Define una carpeta persistente para el chat}
         target: /app/datos/chat
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PROFILE_IMAGES_HOST:-/DATA/AppData/logolling-api/imagenes-perfil}
+        target: /app/datos/perfiles
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PUBLICATION_IMAGES_HOST:-/DATA/AppData/logolling-api/imagenes-publicaciones}
+        target: /app/datos/publicaciones
         bind:
           create_host_path: false
     ports:

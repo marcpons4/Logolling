@@ -11,8 +11,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -56,15 +54,7 @@ public class MensajesService {
 
     public MensajeDTO subir(Long id, Long usuario, MultipartFile imagen) {
         Conversaciones chat = conversaciones.autorizada(id, usuario);
-        String nombre = imagenes.guardar(imagen);
-        // El disco no participa en la transacción de MySQL. Limpiamos si falla el guardado.
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int estado) {
-                if (estado == STATUS_ROLLED_BACK) imagenes.descartar(nombre);
-            }
-        });
-        return guardar(chat, usuario, "", nombre);
+        return guardar(chat, usuario, "", imagenes.cambiar(null, imagen, false));
     }
 
     private MensajeDTO guardar(Conversaciones chat, Long usuario, String texto, String imagen) {

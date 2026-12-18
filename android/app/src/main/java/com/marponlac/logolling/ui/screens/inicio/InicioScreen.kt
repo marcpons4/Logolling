@@ -8,15 +8,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.marponlac.logolling.R
 import com.marponlac.logolling.ui.components.Buscador
 import com.marponlac.logolling.ui.components.TarjetaCategoria
@@ -38,28 +38,27 @@ fun InicioScreen(
     abrirPerfil: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        IconButton(
-            onClick = abrirPerfil,
-            modifier = Modifier.align(Alignment.End).padding(end = 16.dp, top = 8.dp),
+        Row(
+            Modifier.fillMaxWidth().padding(end = 16.dp, top = 8.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val icono = painterResource(R.drawable.ic_usuario)
-            if (!nombreUsuario.isNullOrBlank())
-                com.marponlac.logolling.ui.components.AvatarUsuario(
-                    nombreUsuario,
-                    fotoUsuario,
-                    Modifier.size(42.dp).semantics { contentDescription = "Abrir perfil" },
-                )
-            else if (fotoUsuario.isNullOrBlank()) {
-                Icon(icono, "Abrir perfil")
-            } else {
-                AsyncImage(
-                    fotoUsuario,
-                    "Abrir perfil",
-                    Modifier.size(42.dp).clip(CircleShape),
-                    error = icono,
-                    placeholder = icono,
-                    contentScale = ContentScale.Crop,
-                )
+            TextButton(onClick = vm::recargar) { Text("Actualizar") }
+            IconButton(onClick = abrirPerfil) {
+                val icono = painterResource(R.drawable.ic_usuario)
+                if (!nombreUsuario.isNullOrBlank())
+                    com.marponlac.logolling.ui.components.AvatarUsuario(
+                        nombreUsuario,
+                        fotoUsuario,
+                        Modifier.size(42.dp).semantics { contentDescription = "Abrir perfil" },
+                    )
+                else if (fotoUsuario.isNullOrBlank()) {
+                    Icon(icono, "Abrir perfil")
+                } else {
+                    com.marponlac.logolling.ui.components.ImagenRemota(
+                        fotoUsuario, "Abrir perfil", Modifier.size(42.dp).clip(CircleShape),
+                    )
+                }
             }
         }
         Buscador(estado.textoBusqueda, vm::buscarPublicaciones, Modifier.padding(16.dp, 8.dp))

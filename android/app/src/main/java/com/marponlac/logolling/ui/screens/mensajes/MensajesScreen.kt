@@ -189,5 +189,5 @@ private fun FilaConversacion(c: Conversacion, imageLoader: ImageLoader, abrir: (
 
 @Composable
 internal fun AvatarChat(c: Conversacion, imageLoader: ImageLoader, modifier: Modifier) {
-    com.marponlac.logolling.ui.components.AvatarUsuario(c.nombreCompleto, c.fotoPerfil, modifier)
+    com.marponlac.logolling.ui.components.AvatarUsuario(c.nombreCompleto, c.fotoPerfil, modifier, imageLoader)
 }

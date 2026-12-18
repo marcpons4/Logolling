@@ -1,8 +1,8 @@
 package com.logolling.logolling_api.entity;
 
 import jakarta.persistence.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "tipos_servicio")
@@ -19,8 +19,8 @@ public class TiposServicio {
     @Column(name = "icono", length = 50, nullable = false)
     private String icono;
 
-    @OneToMany(mappedBy = "tipoServicio")
-    private List<Publicaciones> publicaciones = new ArrayList<>();
+    @ManyToMany(mappedBy = "tiposServicio")
+    private Set<Publicaciones> publicaciones = new HashSet<>();
 
     public TiposServicio() {
     }
@@ -50,7 +50,7 @@ public class TiposServicio {
         this.icono = icono;
     }
 
-    public List<Publicaciones> getPublicaciones() {
+    public Set<Publicaciones> getPublicaciones() {
         return publicaciones;
     }
 }

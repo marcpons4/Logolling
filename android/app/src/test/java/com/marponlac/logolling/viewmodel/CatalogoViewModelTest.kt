@@ -54,6 +54,10 @@ class CatalogoViewModelTest {
         assertEquals(listOf(1L, 2L), vm.estado.value.publicaciones.map { it.id })
         assertEquals(listOf(0, 1), api.consultas.map { it.third })
         assertFalse(vm.estado.value.haySiguiente)
+        assertEquals(api.semillas.first(), api.semillas.last())
+        vm.recargar()
+        advanceUntilIdle()
+        assertNotEquals(api.semillas.first(), api.semillas.last())
     }
 
     @Test
@@ -77,11 +81,11 @@ class CatalogoViewModelTest {
         runCurrent()
         vm.buscarPublicaciones("java")
         vm.mostrarBuscar(true)
-        vm.seleccionarCategoria(3)
+        vm.alternarCategoriaBuscar(3)
         advanceUntilIdle()
         assertTrue(cancelada)
         assertEquals(listOf(null, "ja", "java"), api.consultas.map { it.first })
-        assertEquals(Triple("java", 3, 0), api.consultas.last())
+        assertEquals(Triple("java", listOf(3), 0), api.consultas.last())
         assertTrue(vm.estado.value.sinResultados)
         assertNull(vm.estado.value.error)
     }
@@ -106,7 +110,7 @@ class CatalogoViewModelTest {
     fun borrarTextoConservaCategoriaYRespetaLos300ms() = runTest(dispatcher) {
         val vm = crearViewModel()
         vm.mostrarBuscar(true)
-        vm.seleccionarCategoria(3)
+        vm.alternarCategoriaBuscar(3)
         advanceUntilIdle()
         vm.buscarPublicaciones("java")
         advanceTimeBy(299)
@@ -116,10 +120,10 @@ class CatalogoViewModelTest {
         assertNull(api.consultas.last().first)
         advanceTimeBy(1)
         runCurrent()
-        assertEquals(Triple("jav", 3, 0), api.consultas.last())
+        assertEquals(Triple("jav", listOf(3), 0), api.consultas.last())
         vm.buscarPublicaciones("")
         advanceUntilIdle()
-        assertEquals(Triple(null, 3, 0), api.consultas.last())
+        assertEquals(Triple(null, listOf(3), 0), api.consultas.last())
     }
 
     @Test
@@ -128,7 +132,7 @@ class CatalogoViewModelTest {
         val elemento = publicacion(7).aModelo()
         vm.alternarFavorito(elemento)
         vm.mostrarBuscar(true)
-        vm.seleccionarCategoria(3)
+        vm.alternarCategoriaBuscar(3)
         advanceUntilIdle()
         assertEquals(elemento, vm.estado.value.favoritos[7L])
         vm.alternarFavorito(elemento.copy(titulo = "Nuevo título"))
@@ -172,15 +176,18 @@ class CatalogoViewModelTest {
 
     @Test
     fun inicioAlternaVariasCategoriasYRecuperaElCatalogo() = runTest(dispatcher) {
-        api.publicaciones = { _, _, pagina ->
-            PaginaPublicacionesDto((1..3).map { id ->
-                publicacion(id.toLong()).copy(tipoServicio = TipoServicioDto(id, "Cat $id", ""))
+        api.publicaciones = { _, categorias, pagina ->
+            val fichas = (1..3).map { id ->
+                publicacion(id.toLong()).copy(tiposServicio = listOf(TipoServicioDto(id, "Cat $id", "")))
+            }
+            PaginaPublicacionesDto(fichas.filter { ficha ->
+                categorias.isEmpty() || ficha.aModelo().tiposServicio.any { it.id in categorias }
             }, pagina, false)
         }
         val vm = crearViewModel()
         fun comprobar(vararg ids: Int) {
             advanceUntilIdle()
-            assertEquals(ids.toList(), vm.estado.value.publicaciones.map { it.tipoServicio.id })
+            assertEquals(ids.toList(), vm.estado.value.publicaciones.map { it.tiposServicio.single().id })
         }
         vm.alternarCategoria(2)
         comprobar(2)
@@ -204,12 +211,12 @@ class CatalogoViewModelTest {
         val vm = crearViewModel()
         vm.mostrarBuscar(true)
         vm.buscarPublicaciones("Java")
-        vm.seleccionarCategoria(3)
+        vm.alternarCategoriaBuscar(3)
         vm.cambiarUbicacion("madrid")
         for (estado in EstadoDisponibilidad.entries) {
             vm.cambiarDisponibilidad(estado)
             advanceUntilIdle()
-            assertEquals(Triple("Java", 3, 1), api.consultas.last())
+            assertEquals(Triple("Java", listOf(3), 1), api.consultas.last())
             val primero = 4L + estado.ordinal
             assertEquals(listOf(primero), vm.estado.value.publicaciones.map { it.id })
             vm.cargarSiguientePagina()
@@ -219,14 +226,15 @@ class CatalogoViewModelTest {
         }
         vm.restablecerFiltros()
         advanceUntilIdle()
-        assertEquals(Triple(null, null, 0), api.consultas.last())
+        assertEquals(Triple(null, emptyList<Int>(), 0), api.consultas.last())
         assertEquals(3, vm.estado.value.publicaciones.size)
     }
 
     private class ApiDePrueba : CatalogoApi {
-        val consultas = mutableListOf<Triple<String?, Int?, Int>>()
+        val consultas = mutableListOf<Triple<String?, List<Int>, Int>>()
+        val semillas = mutableListOf<Long?>()
 
-        var publicaciones: suspend (String?, Int?, Int) -> PaginaPublicacionesDto = { _, _, pagina ->
+        var publicaciones: suspend (String?, List<Int>, Int) -> PaginaPublicacionesDto = { _, _, pagina ->
             PaginaPublicacionesDto(emptyList(), pagina, false)
         }
 
@@ -236,9 +244,12 @@ class CatalogoViewModelTest {
             DisponibilidadDto(1, "10:00", "Europe/Madrid", EstadoDisponibilidad.entries[((id - 1) % 3).toInt()])
         )
 
-        override suspend fun obtenerPublicaciones(texto: String?, categoria: Int?, pagina: Int, limite: Int): Response<PaginaPublicacionesDto> {
-            consultas += Triple(texto, categoria, pagina)
-            return Response.success(publicaciones(texto, categoria, pagina))
+        override suspend fun obtenerPublicaciones(
+            texto: String?, categorias: List<Int>, pagina: Int, limite: Int, semilla: Long?,
+        ): Response<PaginaPublicacionesDto> {
+            consultas += Triple(texto, categorias, pagina)
+            semillas += semilla
+            return Response.success(publicaciones(texto, categorias, pagina))
         }
     }
 

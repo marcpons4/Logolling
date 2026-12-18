@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface FavoritosRepository extends JpaRepository<Favoritos, FavoritoId> {
     @Query("""
-            select p from Favoritos f join f.publicacion p join fetch p.tipoServicio
+            select p from Favoritos f join f.publicacion p join fetch p.usuario
             where f.id.idUsuario = :idUsuario and p.estado = :estado
             order by p.idPublicacion desc
             """)

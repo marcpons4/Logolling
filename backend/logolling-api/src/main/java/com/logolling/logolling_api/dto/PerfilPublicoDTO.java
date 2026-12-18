@@ -4,4 +4,4 @@ import java.util.List;
 
 public record PerfilPublicoDTO(Long idUsuario, String nombre, String apellidos, String descripcion,
         String fotoPerfil, Double media, long valoraciones, List<DisponibilidadDTO> calendario,
-        List<FichaCatalogo> publicaciones) {}
+        List<FichaCatalogo> publicaciones, FranjaActual disponibilidadActual) {}

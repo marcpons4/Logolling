@@ -27,15 +27,24 @@ CREATE TABLE tipos_servicio (
 CREATE TABLE publicaciones (
     id_publicacion BIGINT AUTO_INCREMENT PRIMARY KEY,
     id_usuario BIGINT NOT NULL,
-    id_tipo_servicio INT NOT NULL,
     titulo VARCHAR(100) NOT NULL,
     descripcion TEXT NOT NULL,
     imagen VARCHAR(500),
     modalidad ENUM('PRESENCIAL','ONLINE','AMBAS') NOT NULL,
     ubicacion VARCHAR(150),
     estado ENUM('ACTIVA','PAUSADA','FINALIZADA','ELIMINADA','BLOQUEADA') NOT NULL DEFAULT 'ACTIVA',
-    CONSTRAINT fk_publicacion_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
-    CONSTRAINT fk_publicacion_tipo FOREIGN KEY (id_tipo_servicio) REFERENCES tipos_servicio(id_tipo_servicio)
+    CONSTRAINT fk_publicacion_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+) ENGINE=InnoDB;
+
+CREATE TABLE publicaciones_tipos_servicio (
+    id_publicacion BIGINT NOT NULL,
+    id_tipo_servicio INT NOT NULL,
+    PRIMARY KEY (id_publicacion, id_tipo_servicio),
+    KEY ix_publicacion_categoria_tipo (id_tipo_servicio, id_publicacion),
+    CONSTRAINT fk_categoria_publicacion FOREIGN KEY (id_publicacion)
+        REFERENCES publicaciones(id_publicacion) ON DELETE CASCADE,
+    CONSTRAINT fk_categoria_tipo FOREIGN KEY (id_tipo_servicio)
+        REFERENCES tipos_servicio(id_tipo_servicio)
 ) ENGINE=InnoDB;
 
 CREATE TABLE favoritos (

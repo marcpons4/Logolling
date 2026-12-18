@@ -2,6 +2,7 @@ package com.marponlac.logolling.data.repository
 
 import com.marponlac.logolling.data.model.*
 import com.marponlac.logolling.data.remote.api.*
+import com.marponlac.logolling.data.remote.parteMultipart
 import com.marponlac.logolling.data.remote.dto.*
 import com.marponlac.logolling.data.remote.dto.FranjaDto
 import retrofit2.HttpException
@@ -18,20 +19,8 @@ internal class IntercambioRepository(
 
     suspend fun telefonoPropio() = api.identidad().telefono.orEmpty()
 
-    suspend fun editarPerfil(
-        nombre: String,
-        apellidos: String,
-        descripcion: String,
-        telefono: String,
-    ) =
-        api.editarPerfil(
-            mapOf(
-                "nombre" to nombre,
-                "apellidos" to apellidos,
-                "descripcion" to descripcion,
-                "telefono" to telefono,
-            )
-        )
+    suspend fun editarPerfil(datos: DatosPerfil, foto: ImagenSeleccionada?, quitarFoto: Boolean) =
+        api.editarPerfil(datos, foto?.parteMultipart(), quitarFoto)
 
     suspend fun clave(actual: String, nueva: String) =
         api.clave(mapOf("actual" to actual, "nueva" to nueva))
@@ -51,8 +40,13 @@ internal class IntercambioRepository(
 
     suspend fun eliminar(id: Long) = api.eliminar(id)
 
-    suspend fun guardar(id: Long?, oferta: Oferta) {
-        if (id == null) api.crear(oferta) else api.editar(id, oferta)
+    suspend fun guardar(
+        id: Long?, oferta: Oferta, imagen: ImagenSeleccionada? = null, quitarImagen: Boolean = false,
+        intento: String? = null,
+    ) {
+        // El alta y su imagen se envían juntas para poder reintentar una subida rechazada.
+        val parte = imagen?.parteMultipart()
+        if (id == null) api.crear(oferta, parte, intento) else api.editar(id, oferta, parte, quitarImagen)
     }
 
     suspend fun formulario(usuario: Long, id: Long?) =

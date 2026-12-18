@@ -2,6 +2,8 @@
 
 El Compose arranca `logolling-api` en la red externa `logolling_net`, con 512 MB de límite y reinicio `unless-stopped`. La imagen compila con Maven y Java 21 y ejecuta el JAR como usuario sin privilegios. Spring valida el esquema de MySQL al arrancar.
 
+Para el JAR y los tres volúmenes del despliegue actual, sigue la [guía de imágenes en ZimaOS](imagenes-zimaos.md).
+
 ## Preparar el host
 
 Desde una terminal de ZimaOS, en una copia del proyecto con estos cambios:
@@ -32,10 +34,10 @@ Conserva las credenciales existentes. Si preparas un entorno nuevo, configura `D
 2. En Adminer selecciona la base `logolling` y comprueba la columna con `SHOW COLUMNS FROM mensajes LIKE 'imagen';`. Si falta, revisa y ejecuta **una sola vez** [001_mensajes_imagen.sql](../database/sql/001_mensajes_imagen.sql). Añade `imagen VARCHAR(64) NULL`. Si ya existe, verifica su tipo y longitud antes de continuar. No vuelvas a importar el esquema inicial en una base existente.
 3. Comprueba que `valoraciones.id_servicio` sigue siendo clave primaria y que la puntuación admite 1 a 5. Para la versión con acuerdos, ejecuta la migración 002 tras la comprobación de duplicados. Consulta la [guía de actualización y reversión](acuerdos-y-perfiles.md). Hibernate sigue en modo `validate` y el backend no ejecuta migraciones.
 4. En el `.env` privado conserva el `JWT_SECRET` Base64 de main (al menos 32 bytes decodificados) y la duración de sesión acordada en `JWT_EXPIRATION_MS`. Si no se define la duración, se usa una hora. No copies el secreto a Android. La app solo recibe tokens de usuario.
-5. Elige una ruta persistente privada del host y define `CHAT_IMAGES_HOST` en `.env`. Para una carpeta **nueva**, el siguiente ejemplo coincide con la plantilla. Adapta la ruta al almacenamiento de ZimaOS. Si ya existe, verifica el acceso del UID y GID 10001 antes de reutilizarla.
+5. Elige una ruta persistente privada del host y define `CHAT_IMAGES_HOST` en `.env`. Para un entorno nuevo, el siguiente ejemplo coincide con la plantilla. En un entorno existente, conserva el origen de los adjuntos o cópialos siguiendo la [guía de imágenes en ZimaOS](imagenes-zimaos.md).
 
 ```bash
-sudo install -d -o 10001 -g 10001 -m 0750 /DATA/AppData/logolling/chat
+sudo install -d -o 10001 -g 10001 -m 0750 /DATA/AppData/logolling-api/imagenes
 ```
 
 Compose monta esa carpeta en `/app/datos/chat` solo en el contenedor de la API. No la publiques como directorio web. MySQL conserva únicamente nombres UUID con extensión. Los adjuntos son JPEG o PNG de hasta 5 MiB, 20 millones de píxeles y 8192 píxeles por lado. Si hay proxy, admite peticiones multipart de 6 MiB. Incluye carpeta y base de datos en la misma estrategia de copias.
@@ -70,7 +72,7 @@ Usa el proxy privado del nodo Tailscale existente para alcanzar la API. Si el da
 
 ## Spring Boot fuera de Docker
 
-Para desarrollo local, ejecuta desde `backend/logolling-api` con un MySQL de desarrollo y define `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` y `CHAT_IMAGES_DIR` en el entorno. En ejecución local la carpeta predeterminada es `./datos/chat`. En ejecución directa Spring también admite un `.env` con sintaxis Java Properties en ese directorio. En una base vacía aislada, el esquema de instalación actualizado ya incorpora las migraciones 001 y 002.
+Para desarrollo local, ejecuta desde `backend/logolling-api` con un MySQL de desarrollo y define `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` y `CHAT_IMAGES_DIR` en el entorno. En ejecución local la carpeta predeterminada es `./datos/chat`. En ejecución directa Spring también admite un `.env` con sintaxis Java Properties en ese directorio. En una base vacía aislada, el esquema de instalación actualizado ya incorpora las migraciones 001, 002 y 003.
 
 ```bash
 ./mvnw spring-boot:run
@@ -85,3 +87,10 @@ Desde `backend/logolling-api` ejecuta `bash mvnw clean verify`. El JAR ejecutabl
 ## Comprobación de la versión desplegada
 
 El 17 de diciembre de 2026 la dirección de desarrollo respondió con diez categorías y una página de publicaciones en formato JSON. La petición sin JWT a `/api/usuarios/me` devolvió 404. Tras actualizar el contenedor, comprueba que esa misma petición devuelve 401 y que el login con una cuenta de prueba permite consultar el perfil. Desde Android, guarda una franja semanal, un favorito y una valoración con cuentas de prueba y comprueba su persistencia al volver a entrar.
+
+## Migración 003 en Adminer
+
+1. Exporta una copia de la base de datos desde Adminer y conserva el JAR que está en uso. Detén la API durante la copia de las categorías para que no se creen ni editen publicaciones en paralelo.
+2. En la base de datos `logolling`, abre **Comando SQL** y ejecuta el paso 1 de [003_publicaciones_categorias.sql](../database/sql/003_publicaciones_categorias.sql). Comprueba que `categorias_sin_copiar` devuelve `0`. Si la copia se interrumpió antes del ALTER, puedes repetir este primer paso.
+3. Ejecuta el paso 2 por separado. MySQL confirma los cambios de estructura de forma independiente. Comprueba con `SHOW CREATE TABLE publicaciones_tipos_servicio` que existe la clave primaria compuesta y que el catálogo conserva las categorías anteriores antes de volver a abrir el servicio.
+4. Arranca la nueva versión de Spring Boot después de aplicar el paso 2. En una instalación vacía usa el esquema [Logolling.sql](../database/sql/Logolling.sql), que ya incluye la tabla intermedia. Las instalaciones existentes que están al día solo requieren la 003.

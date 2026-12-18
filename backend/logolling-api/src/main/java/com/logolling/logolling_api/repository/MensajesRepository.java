@@ -18,6 +18,9 @@ public interface MensajesRepository extends JpaRepository<Mensajes, Long> {
             """)
     List<Mensajes> consultar(Long chat, Long antesDe, Long despuesDe, Pageable pagina);
 
+    @Query("select m.imagen from Mensajes m where m.imagen is not null")
+    List<String> imagenesGuardadas();
+
     // Solo se confirma la lectura de mensajes recibidos hasta el último que llegó al móvil.
     @Modifying
     @Query("""
