@@ -1,15 +1,18 @@
 package com.marponlac.logolling
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import com.marponlac.logolling.ui.components.Favorito
 import com.marponlac.logolling.ui.components.TarjetaCategoria
 import com.marponlac.logolling.ui.theme.Primario
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.marponlac.logolling.data.model.*
-import com.marponlac.logolling.ui.components.Mytarjetapubli
+import com.marponlac.logolling.ui.components.TarjetaPublicacion
 import com.marponlac.logolling.ui.components.NavigationBarLogolling
 import com.marponlac.logolling.ui.navigation.Destino
 import com.marponlac.logolling.data.remote.api.CatalogoApi
@@ -19,6 +22,7 @@ import com.marponlac.logolling.ui.navigation.NavegacionLogolling
 import com.marponlac.logolling.ui.theme.LogollingTheme
 import com.marponlac.logolling.viewmodel.CatalogoViewModel
 import retrofit2.Response
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
@@ -75,9 +79,16 @@ class CatalogoComposeTest {
         var estado by mutableStateOf(EstadoDisponibilidad.DISPONIBLE)
         compose.setContent {
             var favorito by remember { mutableStateOf(false) }
-            Mytarjetapubli(publicacion.copy(imagen = imagen), favorito, { favorito = !favorito },
-                disponibilidad = estado, mostrarImagenServicio = true)
+            TarjetaPublicacion(
+                publicacion.copy(imagen = imagen),
+                modifier = Modifier.testTag("tarjeta"),
+                disponibilidad = estado,
+            ) {
+                Favorito(favorito) { favorito = !favorito }
+            }
         }
+        val tarjeta = compose.onNodeWithTag("tarjeta")
+        val altoSinImagen = tarjeta.fetchSemanticsNode().boundsInRoot.height
         compose.onNodeWithText("Java").assertIsDisplayed()
         compose.onNodeWithContentDescription("Java").assertDoesNotExist()
         compose.onNodeWithContentDescription("Disponible").assertIsDisplayed()
@@ -88,10 +99,17 @@ class CatalogoComposeTest {
             imagen = "android.resource://com.marponlac.logolling/${R.drawable.ic_inicio}"
             estado = EstadoDisponibilidad.PREGUNTAR
         }
-        compose.onNodeWithContentDescription("Java").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Preguntar").assertIsDisplayed()
+        val foto = compose.onNodeWithContentDescription("Java").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val banderin = compose.onNodeWithContentDescription("Preguntar").assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        val ficha = tarjeta.fetchSemanticsNode().boundsInRoot
+        assertTrue(ficha.height > altoSinImagen)
+        assertTrue(foto.left > ficha.left && foto.right < ficha.right)
+        assertTrue(foto.bottom < banderin.top && banderin.bottom <= ficha.bottom)
         compose.runOnIdle { estado = EstadoDisponibilidad.NO_DISPONIBLE }
         compose.onNodeWithContentDescription("No disponible").assertIsDisplayed()
+        compose.runOnIdle { imagen = null }
+        assertEquals(altoSinImagen, tarjeta.fetchSemanticsNode().boundsInRoot.height, 0f)
     }
 
     @Test

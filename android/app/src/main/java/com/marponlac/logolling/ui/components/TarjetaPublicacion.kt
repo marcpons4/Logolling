@@ -20,24 +20,29 @@ import com.marponlac.logolling.ui.theme.Texto
 
 private val fondoFicha = Brush.verticalGradient(listOf(Primario, Color.Transparent))
 
-/** La lista controla el favorito y la tarjeta muestra el banderón del horario recibido. */
 @Composable
-fun Mytarjetapubli(
+internal fun TarjetaPublicacion(
     publicacion: Publicacion,
-    favorito: Boolean,
-    alCambiarFavorito: () -> Unit,
     modifier: Modifier = Modifier,
     disponibilidad: EstadoDisponibilidad? = null,
-    mostrarImagenServicio: Boolean = false,
+    resumenSinImagen: Boolean = false,
+    accion: @Composable () -> Unit,
 ) {
-    Column(modifier) {
-        TarjetaServicio(
-            publicacion.titulo,
-            publicacion.fotoAutor,
-            disponibilidad,
-            nombre = publicacion.nombreAutor.orEmpty(),
-            accion = { Favorito(favorito, alCambiarFavorito) },
-        ) { escala ->
+    val imagen = publicacion.imagen?.takeIf { it.isNotBlank() }
+    TarjetaServicio(
+        titulo = publicacion.titulo,
+        foto = publicacion.fotoAutor,
+        disponibilidad = disponibilidad,
+        nombre = publicacion.nombreAutor.orEmpty(),
+        accion = accion,
+        modifier = modifier,
+        imagen = imagen,
+    ) { escala ->
+        // El perfil conserva su resumen original en las tarjetas sin imagen.
+        if (resumenSinImagen && imagen == null) {
+            Text(publicacion.descripcion, maxLines = 2)
+            CategoriasPublicacion(publicacion)
+        } else {
             val secundario = Texto.copy(alpha = 0.49f)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Dato(publicacion.descripcion, Texto, Modifier.weight(1f).padding(end = 8.dp))
@@ -55,13 +60,6 @@ fun Mytarjetapubli(
                     Dato(it, secundario, Modifier.fillMaxWidth(0.68f))
                 }
         }
-        if (mostrarImagenServicio && !publicacion.imagen.isNullOrBlank()) {
-            ImagenRemota(
-                publicacion.imagen,
-                publicacion.titulo,
-                Modifier.fillMaxWidth().aspectRatio(405f / 190).clip(RoundedCornerShape(10.dp)),
-            )
-        }
     }
 }
 
@@ -73,13 +71,21 @@ internal fun TarjetaServicio(
     disponibilidad: EstadoDisponibilidad? = null,
     nombre: String,
     accion: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    imagen: String? = null,
     contenido: @Composable ColumnScope.(Float) -> Unit,
 ) {
     // La caja de 407 × 178 incluye el margen transparente del banderón original.
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val escala = maxWidth / 407.dp
         val alto = 178.dp * escala
         val margen = 5.dp * escala
+        val escalaBanderin = if (imagen == null) escala else escala * 0.64f
+        val altoBanderin = 97.dp * escalaBanderin
+        // La foto ocupa todo el ancho interior y el banderín tiene su propio espacio debajo.
+        val margenInferior =
+            if (imagen != null && disponibilidad != null) altoBanderin + 6.dp * escala
+            else 25.dp * escala
         Box(Modifier.fillMaxWidth().heightIn(min = alto)) {
             Box(
                 Modifier.matchParentSize()
@@ -93,7 +99,7 @@ internal fun TarjetaServicio(
                         start = 14.dp * escala,
                         end = 28.dp * escala,
                         top = 6.dp * escala,
-                        bottom = 25.dp * escala,
+                        bottom = margenInferior,
                     )
             ) {
                 AvatarUsuario(nombre, foto, Modifier.size(48.dp * escala))
@@ -109,6 +115,14 @@ internal fun TarjetaServicio(
                 }
                 Spacer(Modifier.height(5.dp * escala))
                 contenido(escala)
+                if (imagen != null) {
+                    Spacer(Modifier.height(10.dp * escala))
+                    ImagenRemota(
+                        imagen,
+                        titulo,
+                        Modifier.fillMaxWidth().aspectRatio(405f / 190).clip(RoundedCornerShape(10.dp)),
+                    )
+                }
             }
             Box(
                 Modifier.align(Alignment.TopEnd).padding(top = 5.dp * escala, end = 9.dp * escala)
@@ -120,7 +134,7 @@ internal fun TarjetaServicio(
                 banderon(
                     Modifier.align(Alignment.BottomEnd)
                         .padding(end = margen)
-                        .size(127.dp * escala, 97.dp * escala),
+                        .size(127.dp * escalaBanderin, altoBanderin),
                     disponibilidad,
                 )
             }
@@ -129,7 +143,7 @@ internal fun TarjetaServicio(
 }
 
 @Composable
-internal fun CategoriasPublicacion(publicacion: Publicacion, color: Color = Texto) {
+private fun CategoriasPublicacion(publicacion: Publicacion, color: Color = Texto) {
     // Limitamos el ancho para que los nombres puedan saltar de línea a la izquierda del banderín.
     Text(
         publicacion.tiposServicio.joinToString(" · ") { it.nombre },

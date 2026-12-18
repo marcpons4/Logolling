@@ -17,7 +17,9 @@ import com.marponlac.logolling.data.remote.dto.*
 import com.marponlac.logolling.data.remote.dto.FranjaDto
 import com.marponlac.logolling.ui.components.*
 import com.marponlac.logolling.ui.screens.auth.*
+import com.marponlac.logolling.ui.theme.Fondo
 import com.marponlac.logolling.ui.theme.Primario
+import com.marponlac.logolling.ui.theme.Texto
 import com.marponlac.logolling.viewmodel.PerfilViewModel
 
 internal fun PerfilDto.nota() =
@@ -142,31 +144,23 @@ internal fun PantallaPerfil(sesion: SesionApiLogolling, id: Long, abrir: (String
                 }
                 items(perfil.publicaciones) { dto ->
                     val p = dto.aModelo()
-                    Column(Modifier.clickable { abrir("detalle/${p.id}") }) {
-                        TarjetaServicio(
-                            p.titulo,
-                            p.fotoAutor,
-                            perfil.disponibilidadActual?.estado,
-                            nombre = p.nombreAutor.orEmpty(),
-                            accion = {
-                                if (propio)
-                                    TextButton(onClick = { abrir("editar/${p.id}") }) {
-                                        Text("Editar")
-                                    }
-                            },
-                        ) {
-                            Text(p.descripcion, maxLines = 2)
-                            CategoriasPublicacion(p)
-                        }
-                        p.imagen
-                            ?.takeIf { it.isNotBlank() }
-                            ?.let {
-                                ImagenRemota(
-                                    it,
-                                    p.titulo,
-                                    Modifier.fillMaxWidth().height(150.dp),
-                                )
+                    TarjetaPublicacion(
+                        publicacion = p,
+                        modifier = Modifier.clickable { abrir("detalle/${p.id}") },
+                        disponibilidad = perfil.disponibilidadActual?.estado,
+                        resumenSinImagen = true,
+                    ) {
+                        if (propio) {
+                            TextButton(
+                                onClick = { abrir("editar/${p.id}") },
+                                colors = ButtonDefaults.textButtonColors(
+                                    containerColor = Fondo,
+                                    contentColor = Texto,
+                                ),
+                            ) {
+                                Text("Editar")
                             }
+                        }
                     }
                 }
                 if (propio)

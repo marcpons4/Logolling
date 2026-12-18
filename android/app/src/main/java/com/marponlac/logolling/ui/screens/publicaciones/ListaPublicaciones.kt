@@ -14,7 +14,8 @@ import androidx.compose.ui.unit.dp
 import com.marponlac.logolling.R
 import com.marponlac.logolling.data.model.Publicacion
 import com.marponlac.logolling.ui.components.AlActualizarFranja
-import com.marponlac.logolling.ui.components.Mytarjetapubli
+import com.marponlac.logolling.ui.components.Favorito
+import com.marponlac.logolling.ui.components.TarjetaPublicacion
 import com.marponlac.logolling.viewmodel.CatalogoViewModel
 import com.marponlac.logolling.viewmodel.EstadoCatalogo
 
@@ -114,16 +115,15 @@ internal fun ListaPublicaciones(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         items(publicaciones, key = { it.id }) { publicacion ->
-            Mytarjetapubli(
+            TarjetaPublicacion(
                 modifier =
                     if (abrirDetalle != null) Modifier.clickable { abrirDetalle(publicacion.id) }
                     else Modifier,
-                mostrarImagenServicio = true,
                 publicacion = publicacion,
-                favorito = publicacion.id in estado.favoritos,
-                alCambiarFavorito = { alternar(publicacion) },
                 disponibilidad = estado.disponibilidades[publicacion.id]?.estado,
-            )
+            ) {
+                Favorito(publicacion.id in estado.favoritos) { alternar(publicacion) }
+            }
         }
         pie()
     }
